@@ -4097,19 +4097,7 @@ button{touch-action:manipulation}
   </div>
 </div>
 
-<div class="overlay hidden" id="iosInstallOverlay">
-  <div class="modal">
-    <button class="modal-close" id="closeIosInstallBtn">&times;</button>
-    <h3>Install on iPhone</h3>
-    <p class="sub">Safari doesn't allow one-tap installs, but it only takes a few seconds:</p>
-    <div style="font-size:14.5px; line-height:1.9; color:var(--ink);">
-      1. Tap the <b>Share</b> icon in Safari's toolbar<br/>
-      2. Scroll down and tap <b>Add to Home Screen</b><br/>
-      3. Tap <b>Add</b> — the icon will appear on your home screen
-    </div>
-    <button type="button" class="btn-primary" id="gotItIosBtn" style="margin-top:20px;">Got it</button>
-  </div>
-</div>
+
 
 <!-- ============ UPDATE AVAILABLE BANNER ============ -->
 <div class="update-banner hidden" id="updateBanner">
@@ -4229,84 +4217,105 @@ const PAYSTACK_PUBLIC_KEY = "pk_test_replace_with_your_paystack_public_key";
 
 // ================= PWA: install, service worker, updates =================
 (function setupPWA(){
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches
-    || window.navigator.standalone === true;
-
-  let deferredInstallPrompt = null;
   const installBtn = document.getElementById("installAppBtn");
+  const installOverlay = document.getElementById("iosInstallOverlay");
+  const helpTitle = document.getElementById("installHelpTitle");
+  const helpIntro = document.getElementById("installHelpIntro");
+  const helpSteps = document.getElementById("installHelpSteps");
+  if (!installBtn) return;
 
-  // Android / Windows / desktop Chrome & Edge: browser fires this when the
-  // app meets install criteria (manifest + service worker + icons present).
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    if (!isStandalone) installBtn.classList.remove("hidden");
-  });
+  const ua = navigator.userAgent || "";
+  const isIos = /iphone|ipad|ipod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(ua);
+  const standaloneQuery = window.matchMedia && window.matchMedia("(display-mode: standalone)");
+  const isStandalone = () => !!((standaloneQuery && standaloneQuery.matches) || window.navigator.standalone === true);
+  let deferredInstallPrompt = null;
+  let installPromptConsumed = false;
 
-  // iOS Safari never fires beforeinstallprompt, so show the button
-  // unconditionally there and explain the manual steps instead.
-  if (isIos && !isStandalone) {
+  function hideInstallButton(){
+    installBtn.classList.add("hidden");
+    installBtn.setAttribute("aria-hidden", "true");
+  }
+  function showInstallButton(label){
+    if (isStandalone()) return;
+    installBtn.textContent = label || "Install App";
     installBtn.classList.remove("hidden");
+    installBtn.removeAttribute("aria-hidden");
   }
 
-  installBtn.addEventListener("click", async () => {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      if (choice.outcome === "accepted") installBtn.classList.add("hidden");
-    } else if (isIos) {
-      document.getElementById("iosInstallOverlay").classList.remove("hidden");
-    }
+
+  if (isStandalone()) hideInstallButton();
+  else showInstallButton("Install App");
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installPromptConsumed = false;
+    showInstallButton("Install App");
   });
 
-  document.getElementById("closeIosInstallBtn")?.addEventListener("click", () => {
-    document.getElementById("iosInstallOverlay").classList.add("hidden");
-  });
-  document.getElementById("gotItIosBtn")?.addEventListener("click", () => {
-    document.getElementById("iosInstallOverlay").classList.add("hidden");
+  installBtn.addEventListener("click", async () => {
+    if (isStandalone()) { hideInstallButton(); return; }
+    if (deferredInstallPrompt && !installPromptConsumed) {
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      installPromptConsumed = true;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === "accepted") hideInstallButton();
+        else showInstallButton("Install App");
+      } catch (error) {
+        console.warn("The app install prompt could not be opened:", error);
+        showInstallButton("Install App");
+      }
+      return;
+    }
+    // Browsers only allow the native install sheet after they dispatch
+    // beforeinstallprompt. Never replace it with a how-to modal.
+    installBtn.setAttribute("aria-label", "Installation is not currently available in this browser");
+    installBtn.title = "Installation is not currently available in this browser";
   });
 
   window.addEventListener("appinstalled", () => {
-    installBtn.classList.add("hidden");
+    hideInstallButton();
     deferredInstallPrompt = null;
-    recordAppInstallation();
+    if (typeof recordAppInstallation === "function") recordAppInstallation();
   });
 
-  // Register the service worker and wire up the "update available" banner.
+  if (standaloneQuery && typeof standaloneQuery.addEventListener === "function") {
+    standaloneQuery.addEventListener("change", (event) => {
+      if (event.matches) hideInstallButton();
+      else showInstallButton("Install App");
+    });
+  }
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("service-worker.js").then((reg) => {
-        // A new worker was found and finished installing while an old one
-        // is still controlling the page — that's an update waiting to activate.
-        reg.addEventListener("updatefound", () => {
-          const newWorker = reg.installing;
+      navigator.serviceWorker.register("service-worker.js").then((registration) => {
+        registration.addEventListener("updatefound", () => {
+          const newWorker = registration.installing;
           if (!newWorker) return;
           newWorker.addEventListener("statechange", () => {
             if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-              document.getElementById("updateBanner").classList.remove("hidden");
+              document.getElementById("updateBanner")?.classList.remove("hidden");
             }
           });
         });
-      }).catch((err) => console.error("Service worker registration failed:", err));
-
+      }).catch((error) => console.error("Service worker registration failed:", error));
       let refreshing = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (refreshing) return;
         refreshing = true;
         window.location.reload();
       });
-
       document.getElementById("updateNowBtn")?.addEventListener("click", () => {
-        navigator.serviceWorker.getRegistration().then((reg) => {
-          reg?.waiting?.postMessage("SKIP_WAITING");
-        });
+        navigator.serviceWorker.getRegistration().then((registration) => registration?.waiting?.postMessage("SKIP_WAITING"));
       });
     });
   }
 })();
-
 // ---------- Helpers ----------
 const $ = (id) => document.getElementById(id);
 function toast(msg){
