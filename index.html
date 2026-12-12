@@ -3091,7 +3091,7 @@ button{touch-action:manipulation}
     <div class="panel">
       <div class="panel-head">
         <h3>Recognition &amp; Awards</h3>
-        <span class="hint">Certificates, awards, badges, rankings &amp; ambassadors</span>
+        <span class="hint">Internal team-member recognition only · Admin managed</span>
       </div>
 
       <div class="subnav" id="adminAwardsSubnav">
@@ -3100,9 +3100,9 @@ button{touch-action:manipulation}
         <button type="button" data-tab="badges">Badge Manager</button>
         <button type="button" data-tab="prizes">Prize Manager</button>
         <button type="button" data-tab="certificates">Certificates</button>
-        <button type="button" data-tab="rankings">Rankings</button>
+        
         <button type="button" data-tab="hof">Hall of Fame</button>
-        <button type="button" data-tab="ambassadors">Ambassadors</button>
+        
         <button type="button" data-tab="verify">Verification</button>
       </div>
 
@@ -3122,17 +3122,17 @@ button{touch-action:manipulation}
           <div class="grid-2">
             <div class="field"><label>Award title</label>
               <select id="awardTitleSelect">
-                <option>Representative of the Month</option>
-                <option>State Representative of the Month</option>
-                <option>National Representative of the Month</option>
-                <option>Top 10 Representatives</option>
-                <option>Best New Representative</option>
-                <option>Most Improved Representative</option>
-                <option>Highest Revenue Generator</option>
-                <option>Customer Excellence Award</option>
-                <option>Outstanding Marketing Excellence</option>
-                <option>National Ambassador of the Year</option>
-                <option>Lifetime Achievement Award</option>
+                <option>Team Member of the Month</option>
+                <option>Outstanding Team Performance</option>
+                <option>Excellence in Leadership</option>
+                <option>Customer Experience Champion</option>
+                <option>Innovation &amp; Initiative Award</option>
+                <option>Outstanding Collaboration</option>
+                <option>Most Improved Team Member</option>
+                <option>Operational Excellence Award</option>
+                <option>Top Performer Award</option>
+                <option>Long Service Recognition</option>
+                <option>Special Recognition Award</option>
                 <option value="__custom">Custom…</option>
               </select>
             </div>
@@ -3199,8 +3199,8 @@ button{touch-action:manipulation}
       <div class="subpanel" data-panel="certificates">
         <form id="generateCertForm" style="margin-bottom:22px;">
           <div class="grid-2">
-            <div class="field"><label>Representative</label>
-              <select id="certRepSelect" required></select>
+            <div class="field"><label>Team Member recipient</label>
+              <select id="certTeamMemberSelect" required></select>
             </div>
             <div class="field"><label>Award</label>
               <select id="certAwardSelect" required></select>
@@ -3229,7 +3229,7 @@ button{touch-action:manipulation}
 
         <div class="table-wrap" style="margin-top:26px;">
           <table>
-            <thead><tr><th>Certificate ID</th><th>Recipient</th><th>Award</th><th>Badge</th><th>Issued</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Certificate ID</th><th>Team Member</th><th>Award</th><th>Recognition</th><th>Issued</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="certTableBodyAdmin"></tbody>
           </table>
         </div>
@@ -3548,10 +3548,10 @@ button{touch-action:manipulation}
       <div class="empty-state hidden" id="materialsEmptyStateRep">No materials have been posted yet.</div>
     </div>
 
-    <div class="panel">
+    <div class="panel hidden" id="repRecognitionAwardsPanel">
       <div class="panel-head">
         <h3>Recognition &amp; Awards</h3>
-        <span class="hint">View-only — certificates, rankings &amp; hall of fame</span>
+        <span class="hint">Recognition is reserved for internal team members.</span>
       </div>
 
       <div class="subnav" id="repAwardsSubnav">
@@ -6119,6 +6119,7 @@ function wireSubnav(navId){
 function initRecognitionModuleAdmin(){
   wireSubnav("adminAwardsSubnav");
   populateCertMonthYear();
+  populateCertTeamMemberSelect().catch(e=>console.warn("Team member recipient list",e));
   loadBadgeThresholds();
   loadAwards();
   loadPrizes();
@@ -6127,12 +6128,9 @@ function initRecognitionModuleAdmin(){
   loadCertificatesForAdmin();
 }
 function initRecognitionModuleRep(uid){
-  wireSubnav("repAwardsSubnav");
-  loadBadgeThresholds();
-  loadAwards();
-  loadAmbassadors();
-  loadRankings();
-  loadCertificatesForRep(uid);
+  // Recognition & Awards is intentionally not available to external sales representatives.
+  const panel = $("repRecognitionAwardsPanel");
+  if(panel) panel.classList.add("hidden");
 }
 
 function populateCertMonthYear(){
@@ -6153,10 +6151,10 @@ function loadAwards(){
     const awards = [];
     snap.forEach(d=> awards.push({ id:d.id, ...d.data() }));
     awards.sort((a,b)=> (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-    renderAwardsAdmin(awards);
-    renderAwardsRep(awards.filter(a=>a.active));
-    populateAwardSelect(awards.filter(a=>a.active));
-    const rc = $("rcActiveAwards"); if(rc) rc.textContent = awards.filter(a=>a.active).length;
+    const teamAwards = awards.filter(a=>a.audience === "teamMember");
+    renderAwardsAdmin(teamAwards);
+    populateAwardSelect(teamAwards.filter(a=>a.active));
+    const rc = $("rcActiveAwards"); if(rc) rc.textContent = teamAwards.filter(a=>a.active).length;
   }, err=>console.error(err));
 }
 
@@ -6222,7 +6220,7 @@ $("createAwardForm")?.addEventListener("submit", async (e)=>{
     const title = selectVal === "__custom" ? $("awardCustomTitle").value.trim() : selectVal;
     if(!title){ setFormMsg($("createAwardMsg"), "Enter a title.", "error"); return; }
     await addDoc(collection(db,"awards"), {
-      title, description: $("awardDescription").value.trim(), active: true, createdAt: serverTimestamp()
+      title, description: $("awardDescription").value.trim(), audience: "teamMember", active: true, createdBy: currentUser?.uid || "admin", createdAt: serverTimestamp()
     });
     setFormMsg($("createAwardMsg"), "Award added.", "success");
     $("createAwardForm").reset();
@@ -6646,112 +6644,63 @@ function drawQRCodeOntoCanvas(ctx, url, x, y, size){
 }
 
 // ---------- Certificate generation ----------
-function populateCertRepSelect(){
-  const sel = $("certRepSelect");
-  if(!sel || !window.__repsById) return;
+async function populateCertTeamMemberSelect(){
+  const sel = $("certTeamMemberSelect");
+  if(!sel) return;
   const current = sel.value;
-  sel.innerHTML = Object.entries(window.__repsById)
-    .filter(([,r])=>r.status==="accepted")
-    .map(([uid,r])=>`<option value="${uid}">${escapeHtml(r.fullName||r.email)}</option>`).join("");
-  if(current) sel.value = current;
+  const snap = await getDocs(collection(db,"teamMembers"));
+  const members=[];
+  snap.forEach(d=>{const m=d.data(); if(m.status==="active") members.push({uid:d.id,...m});});
+  members.sort((a,b)=>(a.fullName||a.email||"").localeCompare(b.fullName||b.email||""));
+  sel.innerHTML = members.map(m=>`<option value="${escapeHtml(m.uid)}">${escapeHtml(m.fullName||m.email||m.uid)} · ${escapeHtml(m.roleTitle||"Team Member")}</option>`).join("");
+  if(current) sel.value=current;
+  if(!members.length) sel.innerHTML='<option value="">No active team members available</option>';
+  window.__teamMembersForAwards = Object.fromEntries(members.map(m=>[m.uid,m]));
 }
 
 $("generateCertForm")?.addEventListener("submit", async (e)=>{
   e.preventDefault();
-  populateCertRepSelect(); // ensure fresh in case reps list just changed
   const btn = $("generateCertBtn");
   btn.disabled = true; btn.textContent = "Generating…";
   setFormMsg($("generateCertMsg"), "", "");
   try{
-    const uid = $("certRepSelect").value;
-    const rep = window.__repsById?.[uid];
-    if(!rep){ setFormMsg($("generateCertMsg"), "Select a representative.", "error"); return; }
-    if(rep.status !== "accepted"){
-      setFormMsg($("generateCertMsg"), "Representative must be an active (accepted) account.", "error"); return;
-    }
-    const repClients = allClientsCache.filter(c=>c.repId===uid);
-    const verified = repClients.filter(c=>c.approvalStatus==="approved").length;
-    const rejected = repClients.filter(c=>c.approvalStatus==="rejected").length;
-    if(verified <= 0){
-      setFormMsg($("generateCertMsg"), "Representative has no verified referrals yet.", "error"); return;
-    }
-    if(rejected > 3){
-      setFormMsg($("generateCertMsg"), "Representative has more than three rejected referrals and is not eligible.", "error"); return;
-    }
-
+    await populateCertTeamMemberSelect();
+    const uid = $("certTeamMemberSelect").value;
+    const member = window.__teamMembersForAwards?.[uid];
+    if(!member || member.status!=="active") throw new Error("Select an active Team Member.");
     const awardSel = $("certAwardSelect");
     const awardTitle = awardSel.options[awardSel.selectedIndex]?.dataset.title || awardSel.value;
+    if(!awardTitle) throw new Error("Select an active award.");
     const prizeSel = $("certPrizeSelect");
     const prizeTitle = prizeSel.options[prizeSel.selectedIndex]?.dataset.title || "";
     const prizeValue = prizeSel.options[prizeSel.selectedIndex]?.dataset.value || "";
-
-    const state = ($("certState").value.trim() || rep.branch || "GEN").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6) || "GEN";
-    const month = Number($("certMonth").value);
-    const year = Number($("certYear").value);
-    const monthStr = String(month).padStart(2,"0");
-    const monthName = MONTH_NAMES[month-1];
-    const badge = computeBadge(verified);
-
-    let rank = null;
-    try{
-      const rankingsSnap = await getDocs(query(collection(db,"rankings"), orderBy("verifiedReferrals","desc")));
-      let idx = 0;
-      rankingsSnap.forEach(d=>{ idx++; if(d.id===uid) rank = idx; });
-    }catch(err){ /* rankings optional for the certificate; ignore failure */ }
-
-    // Atomically allocate a unique, never-duplicated certificate ID
-    const counterKey = `${year}-${monthStr}-${state}`;
-    const counterRef = doc(db, "certCounters", counterKey);
-    const certId = await runTransaction(db, async (tx)=>{
-      const counterSnap = await tx.get(counterRef);
-      const next = (counterSnap.exists() ? counterSnap.data().count : 0) + 1;
-      tx.set(counterRef, { count: next });
-      return `IXP-CERT-${year}-${monthStr}-${state}-${String(next).padStart(6,"0")}`;
-    });
-
-    const issueDate = new Date();
-    const verifyUrl = `${window.location.origin}${window.location.pathname}?verify=${encodeURIComponent(certId)}`;
-
+    const state = ($("certState").value.trim() || member.country || "TEAM").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6) || "TEAM";
+    const month = Number($("certMonth").value), year = Number($("certYear").value);
+    const monthStr=String(month).padStart(2,"0"), monthName=MONTH_NAMES[month-1];
+    const badge = "team-recognition";
+    const counterKey=`${year}-${monthStr}-${state}`;
+    const counterRef=doc(db,"certCounters",counterKey);
+    const certId=await runTransaction(db,async tx=>{const cs=await tx.get(counterRef);const next=(cs.exists()?cs.data().count:0)+1;tx.set(counterRef,{count:next});return `IXP-CERT-${year}-${monthStr}-${state}-${String(next).padStart(6,"0")}`;});
+    const issueDate=new Date(), verifyUrl=`${window.location.origin}${window.location.pathname}?verify=${encodeURIComponent(certId)}`;
     await ensureFontsReady();
-    const canvas = $("certCanvas");
-    const ctx = canvas.getContext("2d");
-    const revenue = Number(rep.commissions)||0;
-    const certData = {
-      certId, recipientName: rep.fullName || rep.email, awardTitle, state, monthName, year,
-      badge, verifiedReferrals: verified, revenue, rank, prizeTitle, prizeValue,
-      issueDateStr: issueDate.toLocaleDateString()
-    };
-    drawCertificate(canvas, certData);
-    await drawQRCodeOntoCanvas(ctx, verifyUrl, canvas.width-46-380, canvas.height-46-195, 150);
-
-    $("certCanvasWrap").classList.remove("hidden");
-    $("certActionsRow").classList.remove("hidden");
-
-    // No Firebase Storage involved: only the certificate's data fields are
-    // persisted. The image itself (PNG/JPG/PDF) is regenerated on demand from
-    // this data — by this same drawCertificate() function — every time it's
-    // previewed, downloaded, or shared, from the certificate list below.
-    await setDoc(doc(db,"certificates",certId), {
-      certificateId: certId, recipientUid: uid, recipientName: certData.recipientName,
-      accountCode: rep.accountCode || "", awardTitle, state, month, monthName, year,
-      prizeTitle, prizeValue, verifiedReferrals: verified, rejectedReferrals: rejected,
-      revenue, badge, rank, issueDate: serverTimestamp(), status: "active",
-      verifyUrl, createdBy: currentUser?.uid || "admin", createdAt: serverTimestamp()
+    const canvas=$("certCanvas"),ctx=canvas.getContext("2d");
+    const certData={certId,recipientName:member.fullName||member.email,awardTitle,state,monthName,year,badge,verifiedReferrals:0,revenue:0,rank:null,prizeTitle,prizeValue,issueDateStr:issueDate.toLocaleDateString()};
+    drawCertificate(canvas,certData);
+    await drawQRCodeOntoCanvas(ctx,verifyUrl,canvas.width-46-380,canvas.height-46-195,150);
+    $("certCanvasWrap").classList.remove("hidden");$("certActionsRow").classList.remove("hidden");
+    await setDoc(doc(db,"certificates",certId),{
+      certificateId:certId,recipientUid:uid,recipientType:"teamMember",recipientName:certData.recipientName,
+      teamMemberRole:member.roleTitle||"Team Member",accountCode:member.referralCode||"",awardTitle,state,month,monthName,year,
+      prizeTitle,prizeValue,verifiedReferrals:0,rejectedReferrals:0,revenue:0,badge,rank:null,
+      issueDate:serverTimestamp(),status:"active",verifyUrl,createdBy:currentUser?.uid||"admin",createdAt:serverTimestamp()
     });
-
-    window.__lastCertCanvas = canvas;
-    window.__lastCertId = certId;
-
-    setFormMsg($("generateCertMsg"), `Certificate ${certId} generated.`, "success");
-    toast("Certificate generated.");
-    sendNotification(uid, "You've been awarded a certificate! 🏆",
-      `${awardTitle} — certificate ${certId} is ready to view and download.`, "certificate-issued");
-  }catch(err){
-    console.error(err);
-    setFormMsg($("generateCertMsg"), err.message || "Could not generate certificate.", "error");
-  }finally{
-    btn.disabled = false; btn.textContent = "Generate certificate";
-  }
+    try{await ixpTeamLog("team_member_recognition_issued",certId,{recipientUid:uid,recipientName:certData.recipientName,awardTitle,certificateId:certId});}catch(_){}
+    window.__lastCertCanvas=canvas;window.__lastCertId=certId;
+    setFormMsg($("generateCertMsg"),`Recognition certificate ${certId} issued to ${certData.recipientName}.`,"success");
+    toast("Team Member recognition issued.");
+    sendNotification(uid,"You have received team recognition! 🏆",`${awardTitle} — certificate ${certId} is ready to view and download.`,"certificate-issued");
+  }catch(err){console.error(err);setFormMsg($("generateCertMsg"),err.message||"Could not generate certificate.","error");}
+  finally{btn.disabled=false;btn.textContent="Generate certificate";}
 });
 
 $("certDownloadPngBtn")?.addEventListener("click", ()=>{
@@ -6871,8 +6820,8 @@ function loadCertificatesForAdmin(){
   unsubCertsAdmin = onSnapshot(q, (snap)=>{
     const certs = [];
     snap.forEach(d=> certs.push({ id:d.id, ...d.data() }));
-    populateCertRepSelect();
-    renderCertsAdmin(certs);
+    populateCertTeamMemberSelect().catch(e=>console.warn("Team member recipient list",e));
+    renderCertsAdmin(certs.filter(c=>c.recipientType === "teamMember"));
     const rc = $("rcCertCount"); if(rc) rc.textContent = certs.length;
     const now = new Date();
     const thisMonth = certs.filter(c=>{
@@ -6977,7 +6926,7 @@ function renderCertsRep(certs){
 
 // ---------- Hall of Fame ----------
 function renderHallOfFame(certs){
-  const sorted = [...certs].filter(c=>c.status!=="revoked")
+  const sorted = [...certs].filter(c=>c.recipientType === "teamMember" && c.status!=="revoked")
     .sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,24);
   [["hofGridAdmin","hofEmptyStateAdmin"], ["hofGridRep","hofEmptyStateRep"]].forEach(([gridId,emptyId])=>{
     const grid = $(gridId);
@@ -11032,6 +10981,7 @@ function ixpTeamRenderMemberTab(tab){
     '<button data-mtab="tasks" class="'+(tab==="tasks"?"active":"")+'">Tasks</button>'+
     (isSales?'<button data-mtab="crm" class="'+(tab==="crm"?"active":"")+'">CRM leads</button>':'')+
     '<button data-mtab="leaderboard" class="'+(tab==="leaderboard"?"active":"")+'">Leaderboard</button>'+
+    '<button data-mtab="recognition" class="'+(tab==="recognition"?"active":"")+'">My Recognition</button>'+
     '</div>';
   root.innerHTML=nav+'<div id="ixptMemberTabBody"><div class="ixpt-empty">Loading…</div></div>';
   root.querySelectorAll("[data-mtab]").forEach(b=>b.onclick=()=>ixpTeamRenderMemberTab(b.dataset.mtab));
@@ -11109,6 +11059,18 @@ function ixpTeamRenderMemberTab(tab){
     return;
   }
 
+  if(tab==="recognition"){
+    body.innerHTML='<div class="ixpt-card"><div class="ixpt-kicker">Your achievements</div><h3>My Recognition &amp; Awards</h3><p class="ixpt-sub">Awards and certificates issued by Invoice X Pro Admin for active internal Team Members.</p><div id="ixptMyAwards" class="ixpt-grid"><div class="ixpt-empty">Loading your recognition…</div></div></div>';
+    Promise.all([getDocs(collection(db,"awards")),getDocs(query(collection(db,"certificates"),where("recipientUid","==",uid)))]).then(([as,cs])=>{
+      const active=[];as.forEach(d=>{if(d.data().active && d.data().audience === "teamMember")active.push({id:d.id,...d.data()})});
+      const certs=[];cs.forEach(d=>{if(d.data().recipientType==="teamMember"&&d.data().status!=="revoked")certs.push({id:d.id,...d.data()})});
+      const target=ixpTeamEl("ixptMyAwards");if(!target)return;
+      target.innerHTML=(active.length?'<div class="ixpt-detail"><b>Current award programmes</b><br>'+active.map(a=>ixpTeamEsc(a.title)+(a.description?' — '+ixpTeamEsc(a.description):'')).join('<br>')+'</div>':'<div class="ixpt-empty">No active award programmes at the moment.</div>')+
+        (certs.length?certs.map(c=>'<div class="ixpt-card" style="margin-top:12px"><div class="ixpt-kicker">Official recognition</div><h3>'+ixpTeamEsc(c.awardTitle||"Certificate of Recognition")+'</h3><p class="ixpt-sub">'+ixpTeamEsc(c.certificateId||c.id)+' · '+ixpTeamEsc(c.monthName||"")+' '+ixpTeamEsc(c.year||"")+'</p><button class="ixpt-btn alt" data-team-cert="'+ixpTeamEsc(c.id)+'">Preview / Download</button></div>').join(''):'<div class="ixpt-empty" style="margin-top:12px">You have not received a certificate yet. Keep up the excellent work.</div>');
+      target.querySelectorAll('[data-team-cert]').forEach(b=>b.onclick=()=>{const c=certs.find(x=>x.id===b.dataset.teamCert);if(c)downloadCertificate(c,"preview")});
+    }).catch(e=>{const target=ixpTeamEl("ixptMyAwards");if(target)target.innerHTML=ixpTeamMsg(e.message||"Could not load recognition.","err")});
+    return;
+  }
   if(tab==="leaderboard"){
     getDocs(collection(db,"teamLeaderboardStats")).then(snap=>{
       const rows=[];snap.forEach(d=>rows.push({uid:d.id,...d.data()}));
