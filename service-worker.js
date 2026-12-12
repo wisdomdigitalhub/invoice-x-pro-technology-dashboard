@@ -1,7 +1,7 @@
 
 // Invoice X Pro Technology — PWA + Firebase Push Service Worker
 
-const CACHE_VERSION = "25";
+const CACHE_VERSION = "26";
 const CACHE_NAME = `ixp-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -98,77 +98,42 @@ self.addEventListener("message", event => {
 });
 
 // FETCH / OFFLINE SUPPORT
-self.addEventListener("fetch", event => {
+self.addEventListener("fetch", (event) => {
   const request = event.request;
-  const url = new URL(request.url);
-
   if (request.method !== "GET") return;
-
-  if (
-    NEVER_CACHE_HOSTS.some(host =>
-      url.hostname.includes(host)
-    )
-  ) {
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Do not cache authenticated API or Firebase responses.
+  if (/firestore|firebase|identitytoolkit|cloudfunctions|invoice-x-pro-notifications/i.test(url.href)) return;
+  const isDocument = request.mode === "navigate" || request.destination === "document" || /\.html?(?:$|\?)/i.test(url.pathname);
+  if (isDocument) {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(request, {cache:"no-store"});
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(request, fresh.clone());
+        }
+        return fresh;
+      } catch (err) {
+        return (await caches.match(request)) || (await caches.match("./index.html")) ||
+          new Response("You are offline. Reconnect and reload Invoice X Pro.", {status:503,headers:{"Content-Type":"text/plain;charset=utf-8"}});
+      }
+    })());
     return;
   }
-
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(request)
-        .then(cached => {
-          if (cached) return cached;
-
-          return fetch(request)
-            .then(response => {
-              if (response.ok) {
-                const copy = response.clone();
-
-                event.waitUntil(
-                  caches.open(CACHE_NAME)
-                    .then(cache => cache.put(request, copy))
-                );
-              }
-
-              return response;
-            })
-            .catch(() => {
-              if (request.mode === "navigate") {
-                return new Response(OFFLINE_HTML, {
-                  headers: {
-                    "Content-Type": "text/html"
-                  }
-                });
-              }
-
-              return Response.error();
-            });
-        })
-    );
-
-    return;
-  }
-
-  // Other external GET resources
-  event.respondWith(
-    caches.open(CACHE_NAME)
-      .then(cache =>
-        cache.match(request).then(cached => {
-          const network = fetch(request)
-            .then(response => {
-              if (response.ok) {
-                event.waitUntil(
-                  cache.put(request, response.clone())
-                );
-              }
-
-              return response;
-            })
-            .catch(() => cached);
-
-          return cached || network;
-        })
-      )
-  );
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === "basic") {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(request,response.clone());
+      }
+      return response;
+    } catch (err) { return cached || Response.error(); }
+  })());
 });
 
 // BACKGROUND PUSH NOTIFICATIONS

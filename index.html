@@ -2358,14 +2358,7 @@ button{touch-action:manipulation}
     <article class="ixpc-page" data-ixpc-content="pricing">
      <p class="ixpc-kicker">Transparent packages</p><h1>Credit packages and pricing</h1>
      <p class="ixpc-lead">The following packages reflect the credit package configuration in the current application. Confirm the latest price and payment instructions shown inside your account before paying.</p>
-     <table class="ixpc-table"><thead><tr><th>Package</th><th>Credits</th><th>Documents*</th><th>Price</th></tr></thead><tbody>
-      <tr><td>Starter</td><td>1,000</td><td>20</td><td>₦2,000</td></tr>
-      <tr><td>Standard</td><td>2,500</td><td>50</td><td>₦4,500</td></tr>
-      <tr><td>Business</td><td>5,000</td><td>100</td><td>₦8,000</td></tr>
-      <tr><td>Professional</td><td>10,000</td><td>200</td><td>₦14,000</td></tr>
-      <tr><td>Premium</td><td>25,000</td><td>500</td><td>₦30,000</td></tr>
-      <tr><td>Enterprise</td><td>50,000</td><td>1,000</td><td>₦50,000</td></tr>
-     </tbody></table>
+     <table class="ixpc-table"><thead><tr><th>Package</th><th>Credits</th><th>Documents*</th><th>Price</th></tr></thead><tbody id="publicCreditPricingRows"></tbody></table>
      <p class="ixpc-muted">*Document estimates are based on the current package configuration and the app's stated document-credit cost. Actual usage may depend on the document types and rules active in the application. A free starting allowance may also be available as described in the sign-up experience.</p>
      <div class="ixpc-callout">Do not treat a payment as complete until the in-app payment or approval status confirms it. Payment options and processing availability are shown in the account workflow.</div>
     </article>
@@ -2755,6 +2748,17 @@ button{touch-action:manipulation}
       <div class="stat-card"><div class="label">Pending clients</div><div class="value brass" id="statPendingClients">0</div></div>
       <div class="stat-card"><div class="label">Payment confirmed</div><div class="value" id="statConfirmedClients">0</div></div>
       <div class="stat-card"><div class="label">Approved clients</div><div class="value" id="statApprovedClients">0</div></div>
+    </div>
+
+    <div class="panel" id="creditPackageSettingsPanel">
+      <div class="panel-head"><h3>Credit package settings</h3><span class="hint">Edit customer packages and prices</span></div>
+      <p class="hint">Changes update public pricing and customer top-ups after saving. Existing credit balances and previous purchases are not changed.</p>
+      <div id="creditPackageEditorRows"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <button type="button" class="btn-sm" id="addCreditPackageBtn">Add package</button>
+        <button type="button" class="btn-primary" id="saveCreditPackagesBtn" style="max-width:220px;">Save package settings</button>
+      </div>
+      <div class="form-msg" id="creditPackagesAdminMsg"></div>
     </div>
 
     <div class="panel">
@@ -4811,6 +4815,7 @@ function showAppShell(role){
 
 // ---------- Auth state / routing ----------
 onAuthStateChanged(auth, async (user)=>{
+  if(user) await loadCreditPackageSettings();
   $("authLoadingScreen").classList.add("hidden"); // auth resolved — safe to reveal real content now
   if(window.__isVerifyMode) return; // public certificate verification runs independent of login
   if(!user){
@@ -4914,6 +4919,8 @@ onAuthStateChanged(auth, async (user)=>{
 
 // ================= ADMIN DASHBOARD =================
 function initAdminDashboard(){
+  loadCreditPackageSettings().then(()=>{creditPackageEditorDraft=JSON.parse(JSON.stringify(CREDIT_PACKAGES));renderCreditPackageEditor();});
+  wireCreditPackageEditor();
   loadReps();
   loadClientsForAdmin();
   loadSelfSignupClientsForAdmin();
@@ -7949,7 +7956,7 @@ function renderNotifications(items){
       readBtn.addEventListener("click", async()=>{
         readBtn.disabled = true;
         try{
-          await updateDoc(doc(db,"notifications",item.id),{read:true,readAt:serverTimestamp()});
+          await updateDoc(doc(db,"notifications",item.id),{read:true});
         }catch(err){
           console.error("Could not mark notification as read:",err);
           toast(err.message || "Could not update notification.");
@@ -8025,7 +8032,7 @@ function wireNotificationControls(){
       try{
         for(let i=0;i<pending.length;i+=450){
           const batch=writeBatch(db);
-          pending.slice(i,i+450).forEach(x=>batch.update(doc(db,"notifications",x.id),{read:true,readAt:serverTimestamp()}));
+          pending.slice(i,i+450).forEach(x=>batch.update(doc(db,"notifications",x.id),{read:true}));
           await batch.commit();
         }
         toast("All notifications marked as read.");
@@ -8102,13 +8109,13 @@ const CREDIT_COST_PER_DOC = 50;     // deducted for each invoice/receipt generat
 // the purchase or consumption logic elsewhere. firestore.rules independently
 // re-validates these same values server-side (creditPackage() / the
 // DOCUMENT_CREATION amount check) — keep both in sync when you change these.
-const CREDIT_PACKAGES = {
-  starter:      { credits: 1000,  price: 2000,  currency: "NGN", label: "Starter",      docs: 20 },
-  standard:     { credits: 2500,  price: 4500,  currency: "NGN", label: "Standard",     docs: 50 },
-  business:     { credits: 5000,  price: 8000,  currency: "NGN", label: "Business",     docs: 100,  popular: true },
-  professional: { credits: 10000, price: 14000, currency: "NGN", label: "Professional", docs: 200 },
-  premium:      { credits: 25000, price: 30000, currency: "NGN", label: "Premium",      docs: 500 },
-  enterprise:   { credits: 50000, price: 50000, currency: "NGN", label: "Enterprise",   docs: 1000 }
+let CREDIT_PACKAGES = {
+  launch:        {credits:1500, price:2500, currency:"NGN", label:"Launch", docs:30, active:true},
+  standardPlus:  {credits:3500, price:5000, currency:"NGN", label:"Standard Plus", docs:70, active:true},
+  growth:        {credits:7000, price:9000, currency:"NGN", label:"Growth", docs:140, active:true, popular:true},
+  professional:  {credits:14000, price:16000, currency:"NGN", label:"Professional", docs:280, active:true},
+  premiumPlus:   {credits:35000, price:35000, currency:"NGN", label:"Premium Plus", docs:700, active:true},
+  enterpriseMax: {credits:70000, price:65000, currency:"NGN", label:"Enterprise Max", docs:1400, active:true}
 };
 const DOCUMENT_CREDIT_COSTS = { invoice: CREDIT_COST_PER_DOC, receipt: CREDIT_COST_PER_DOC }; // add future document types here
 const LOW_CREDIT_THRESHOLD = 500;
@@ -8418,11 +8425,91 @@ function renderCreditSummary(){
   $("creditBuyMoreBtn")?.addEventListener("click", showBuyCredits);
 }
 
+
+// Central, admin-editable credit package configuration.
+const DEFAULT_CREDIT_PACKAGES = {
+  launch:{credits:1500,price:2500,currency:"NGN",label:"Launch",docs:30,active:true},
+  standardPlus:{credits:3500,price:5000,currency:"NGN",label:"Standard Plus",docs:70,active:true},
+  growth:{credits:7000,price:9000,currency:"NGN",label:"Growth",docs:140,active:true,popular:true},
+  professional:{credits:14000,price:16000,currency:"NGN",label:"Professional",docs:280,active:true},
+  premiumPlus:{credits:35000,price:35000,currency:"NGN",label:"Premium Plus",docs:700,active:true},
+  enterpriseMax:{credits:70000,price:65000,currency:"NGN",label:"Enterprise Max",docs:1400,active:true}
+};
+let creditPackageEditorDraft = {};
+function renderPublicCreditPricing(){
+  const body=$("publicCreditPricingRows"); if(!body)return;
+  body.innerHTML="";
+  Object.entries(CREDIT_PACKAGES).filter(([id,p])=>p && p.active!==false).forEach(([id,p])=>{
+    const tr=document.createElement("tr");
+    [p.label,Number(p.credits).toLocaleString(),Number(p.docs).toLocaleString(),"₦"+Number(p.price).toLocaleString()].forEach(v=>{
+      const td=document.createElement("td");td.textContent=v;tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+renderPublicCreditPricing();
+async function loadCreditPackageSettings(){
+  try{
+    const snap=await getDoc(doc(db,"public","creditPackages"));
+    CREDIT_PACKAGES=snap.exists() && snap.data().packages ? snap.data().packages : DEFAULT_CREDIT_PACKAGES;
+  }catch(err){console.warn("Using default credit packages",err);}
+  renderPublicCreditPricing();
+  if($("creditPackagesGrid"))renderBuyCreditsPackages();
+}
+function renderCreditPackageEditor(){
+  const root=$("creditPackageEditorRows");if(!root)return;
+  root.innerHTML="";
+  Object.entries(creditPackageEditorDraft).forEach(([id,p])=>{
+    const row=document.createElement("div");
+    row.style.cssText="display:grid;grid-template-columns:1.2fr repeat(3,minmax(70px,.8fr)) 1fr;gap:7px;align-items:end;padding:10px 0;border-bottom:1px solid #e5eaf0;";
+    row.innerHTML=`<div class="field"><label>Name</label><input data-k="label" data-id="${id}" value="${escapeHtml(p.label)}"></div>
+      <div class="field"><label>Credits</label><input data-k="credits" data-id="${id}" type="number" min="1" value="${p.credits}"></div>
+      <div class="field"><label>Documents</label><input data-k="docs" data-id="${id}" type="number" min="1" value="${p.docs}"></div>
+      <div class="field"><label>Price ₦</label><input data-k="price" data-id="${id}" type="number" min="1" value="${p.price}"></div>
+      <div style="padding-bottom:8px"><label><input data-k="active" data-id="${id}" type="checkbox" ${p.active!==false?"checked":""}> Active</label>
+      <label><input data-k="popular" data-id="${id}" type="checkbox" ${p.popular?"checked":""}> Popular</label>
+      <button type="button" class="btn-sm" data-remove="${id}">Remove</button></div>`;
+    root.appendChild(row);
+  });
+  root.querySelectorAll("[data-k]").forEach(el=>el.addEventListener("change",()=>{
+    const p=creditPackageEditorDraft[el.dataset.id];if(!p)return;
+    p[el.dataset.k]=el.type==="checkbox"?el.checked:(["credits","docs","price"].includes(el.dataset.k)?Number(el.value):el.value.trim());
+  }));
+  root.querySelectorAll("[data-remove]").forEach(el=>el.addEventListener("click",()=>{
+    delete creditPackageEditorDraft[el.dataset.remove];renderCreditPackageEditor();
+  }));
+}
+function wireCreditPackageEditor(){
+  const add=$("addCreditPackageBtn"),save=$("saveCreditPackagesBtn");
+  if(add&&!add.dataset.wired){add.dataset.wired="1";add.addEventListener("click",()=>{
+    const id="package"+Date.now().toString(36);
+    creditPackageEditorDraft[id]={label:"New package",credits:1000,docs:20,price:2000,active:true,popular:false};renderCreditPackageEditor();
+  });}
+  if(save&&!save.dataset.wired){save.dataset.wired="1";save.addEventListener("click",async()=>{
+    save.disabled=true;const msg=$("creditPackagesAdminMsg");
+    try{
+      const packages={};
+      Object.entries(creditPackageEditorDraft).forEach(([id,p])=>{
+        const label=String(p.label||"").trim(),credits=Number(p.credits),docs=Number(p.docs),price=Number(p.price);
+        if(!/^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(id)||!label||![credits,docs,price].every(n=>Number.isSafeInteger(n)&&n>0))
+          throw new Error("Enter a valid name and positive whole numbers for credits, documents and price.");
+        packages[id]={label,credits,docs,price,currency:"NGN",active:p.active!==false,popular:p.popular===true};
+      });
+      if(!Object.values(packages).some(p=>p.active))throw new Error("Keep at least one package active.");
+      await setDoc(doc(db,"public","creditPackages"),{packages,updatedAt:serverTimestamp(),updatedBy:currentUser.uid});
+      CREDIT_PACKAGES=packages;creditPackageEditorDraft=JSON.parse(JSON.stringify(packages));
+      renderCreditPackageEditor();renderPublicCreditPricing();renderBuyCreditsPackages();
+      setFormMsg(msg,"Packages saved successfully.","success");toast("Credit packages updated.");
+    }catch(err){setFormMsg(msg,err.message||"Could not save packages.","error");}
+    finally{save.disabled=false;}
+  });}
+}
+
 function renderBuyCreditsPackages(){
   const wrap = $("creditPackagesGrid");
   if(!wrap) return;
   wrap.innerHTML = "";
-  Object.entries(CREDIT_PACKAGES).forEach(([id, pkg])=>{
+  Object.entries(CREDIT_PACKAGES).filter(([id,pkg])=>pkg && pkg.active !== false).forEach(([id, pkg])=>{
     const div = document.createElement("div");
     div.className = "credit-pkg-option" + (selectedCreditPackageId === id ? " active" : "") + (pkg.popular ? " popular" : "");
     div.innerHTML = `
