@@ -47,7 +47,7 @@
     const root=document.createElement('div');root.id='ixp-moments-root';root.dataset.theme=event.id==='workers-day'||event.id==='childrens-day'||event.id==='democracy-day'?'independence':event.id;
     const dismissed=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(_){return {}}})();
     const greeting=document.createElement('aside');greeting.id='ixp-moments-greeting';greeting.setAttribute('role','status');greeting.setAttribute('aria-live','polite');
-    greeting.innerHTML=`<span class="ixp-moments-mark" aria-hidden="true">${event.icon}</span><span class="ixp-moments-copy"><strong>${event.title}</strong><span>${event.message}</span></span><button type="button" aria-label="Dismiss seasonal greeting">×</button>`;
+    greeting.innerHTML=`<span class="ixp-moments-mark" aria-hidden="true">${event.icon}</span><span class="ixp-moments-copy"><span class="ixp-moments-eyebrow">INVOICE X PRO · MOMENTS</span><strong>${event.title}</strong><span class="ixp-moments-message">${event.message}</span></span><button type="button" aria-label="Dismiss seasonal greeting" title="Dismiss">×</button>`;
     if(dismissed[event.id])greeting.hidden=true;
     greeting.querySelector('button').addEventListener('click',()=>{greeting.hidden=true;try{dismissed[event.id]=true;localStorage.setItem(STORAGE_KEY,JSON.stringify(dismissed))}catch(_){}});
     document.body.appendChild(root);document.body.appendChild(greeting);

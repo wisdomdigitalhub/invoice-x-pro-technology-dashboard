@@ -1,20 +1,25 @@
-/* Invoice X Pro Moments — quiet seasonal details, intentionally non-intrusive. */
-#ixp-moments-root{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden;font-family:inherit}
-#ixp-moments-greeting{position:fixed;top:12px;right:14px;z-index:9991;display:flex;align-items:center;gap:9px;max-width:min(390px,calc(100vw - 28px));padding:9px 12px;border:1px solid rgba(204,174,111,.42);border-radius:999px;background:rgba(13,27,48,.94);color:#f7f2e7;box-shadow:0 8px 28px rgba(5,14,28,.16);font-size:12px;line-height:1.35;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:auto;animation:ixpMomentsIn .45s ease both}
+/* Invoice X Pro Moments — premium, restrained seasonal identity layer. */
+#ixp-moments-root{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden;font-family:inherit;--ixp-accent:#d9bd7d;--ixp-accent-soft:rgba(217,189,125,.16);--ixp-glow:rgba(217,189,125,.2)}
+#ixp-moments-greeting{position:fixed;top:16px;right:18px;z-index:9991;display:grid;grid-template-columns:42px minmax(0,1fr) 28px;align-items:center;gap:12px;width:min(410px,calc(100vw - 32px));box-sizing:border-box;padding:13px 13px 13px 14px;border:1px solid rgba(226,205,158,.36);border-radius:17px;background:linear-gradient(135deg,rgba(10,25,47,.97),rgba(20,39,65,.95) 65%,rgba(30,47,68,.94));color:#f8f6f0;box-shadow:0 16px 48px rgba(5,15,30,.24),0 0 0 1px rgba(255,255,255,.035) inset,0 0 34px var(--ixp-glow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:12px;line-height:1.45;pointer-events:auto;overflow:hidden;animation:ixpMomentsIn .48s cubic-bezier(.2,.8,.2,1) both}
+#ixp-moments-greeting:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,transparent,var(--ixp-accent),transparent);opacity:.95}
+#ixp-moments-greeting:after{content:"";position:absolute;right:34px;top:-42px;width:118px;height:118px;border:1px solid var(--ixp-accent-soft);border-radius:50%;box-shadow:0 0 0 13px rgba(255,255,255,.018),0 0 0 27px rgba(255,255,255,.012);pointer-events:none}
 #ixp-moments-greeting[hidden]{display:none}
-#ixp-moments-greeting .ixp-moments-mark{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(215,184,119,.14);color:#e7c982;font-size:14px}
-#ixp-moments-greeting .ixp-moments-copy{min-width:0}
-#ixp-moments-greeting strong{display:block;color:#f2d99e;font-size:11px;letter-spacing:.045em}
-#ixp-moments-greeting span{display:block;color:rgba(255,255,255,.82)}
-#ixp-moments-greeting button{border:0;background:transparent;color:#d9dce2;font-size:17px;line-height:1;padding:2px 3px;cursor:pointer}
-.ixp-moment-spark{position:fixed;z-index:9990;pointer-events:none;color:var(--ixp-moment-color,#d9bd7d);opacity:0;animation:ixpMomentDrift var(--ixp-moment-duration,8s) linear forwards;text-shadow:0 1px 8px rgba(10,20,35,.12)}
-#ixp-moments-root[data-theme="christmas"]{--ixp-moment-color:#dce8e4}
-#ixp-moments-root[data-theme="new-year"]{--ixp-moment-color:#e6c879}
-#ixp-moments-root[data-theme="valentine"]{--ixp-moment-color:#d99aa7}
-#ixp-moments-root[data-theme="easter"]{--ixp-moment-color:#d9c9e7}
-#ixp-moments-root[data-theme="eid"]{--ixp-moment-color:#d7c27d}
-#ixp-moments-root[data-theme="independence"]{--ixp-moment-color:#b7d5bd}
-@keyframes ixpMomentsIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
-@keyframes ixpMomentDrift{0%{opacity:0;transform:translate3d(0,-12px,0) rotate(0)}12%{opacity:.52}85%{opacity:.32}100%{opacity:0;transform:translate3d(var(--ixp-moment-drift,18px),105vh,0) rotate(150deg)}}
-@media(max-width:600px){#ixp-moments-greeting{top:8px;right:8px;max-width:calc(100vw - 16px);font-size:11px;padding:8px 10px}#ixp-moments-greeting strong{font-size:10px}}
-@media(prefers-reduced-motion:reduce){#ixp-moments-greeting{animation:none}.ixp-moment-spark{display:none}}
+#ixp-moments-greeting .ixp-moments-mark{position:relative;z-index:1;display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(235,215,169,.28);border-radius:13px;background:linear-gradient(145deg,var(--ixp-accent-soft),rgba(255,255,255,.035));color:var(--ixp-accent);font-size:21px;box-shadow:0 5px 18px rgba(0,0,0,.12),0 1px 0 rgba(255,255,255,.08) inset}
+#ixp-moments-greeting .ixp-moments-copy{position:relative;z-index:1;min-width:0}
+#ixp-moments-greeting .ixp-moments-eyebrow{display:block;margin:0 0 3px;color:var(--ixp-accent);font-size:8px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+#ixp-moments-greeting strong{display:block;margin:0 0 3px;color:#fff;font-size:12px;font-weight:750;letter-spacing:.005em}
+#ixp-moments-greeting .ixp-moments-message{display:block;color:rgba(244,247,251,.76);font-size:10.5px;line-height:1.45}
+#ixp-moments-greeting button{position:relative;z-index:2;display:grid;place-items:center;width:27px;height:27px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.055);color:rgba(255,255,255,.78);font-size:17px;line-height:1;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease}
+#ixp-moments-greeting button:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.25);color:#fff}
+#ixp-moments-greeting button:focus-visible{outline:2px solid var(--ixp-accent);outline-offset:2px}
+.ixp-moment-spark{position:fixed;z-index:9990;pointer-events:none;color:var(--ixp-moment-color,var(--ixp-accent));opacity:0;animation:ixpMomentDrift var(--ixp-moment-duration,9s) linear forwards;text-shadow:0 1px 10px rgba(10,20,35,.16)}
+#ixp-moments-root[data-theme="christmas"]{--ixp-accent:#d9c28c;--ixp-accent-soft:rgba(217,194,140,.17);--ixp-glow:rgba(100,155,137,.13);--ixp-moment-color:#dcebe4}
+#ixp-moments-root[data-theme="new-year"]{--ixp-accent:#e5c879;--ixp-accent-soft:rgba(229,200,121,.18);--ixp-glow:rgba(229,200,121,.16);--ixp-moment-color:#e6cf91}
+#ixp-moments-root[data-theme="valentine"]{--ixp-accent:#e2a0b0;--ixp-accent-soft:rgba(226,160,176,.17);--ixp-glow:rgba(226,160,176,.14);--ixp-moment-color:#e7b3bf}
+#ixp-moments-root[data-theme="easter"]{--ixp-accent:#cbb8e5;--ixp-accent-soft:rgba(203,184,229,.18);--ixp-glow:rgba(203,184,229,.13);--ixp-moment-color:#d9c9e7}
+#ixp-moments-root[data-theme="eid"]{--ixp-accent:#dfc77e;--ixp-accent-soft:rgba(223,199,126,.18);--ixp-glow:rgba(223,199,126,.15);--ixp-moment-color:#e1cf91}
+#ixp-moments-root[data-theme="independence"]{--ixp-accent:#b8d7bf;--ixp-accent-soft:rgba(184,215,191,.17);--ixp-glow:rgba(91,158,111,.14);--ixp-moment-color:#c8e0ce}
+@keyframes ixpMomentsIn{from{opacity:0;transform:translate3d(0,-9px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes ixpMomentDrift{0%{opacity:0;transform:translate3d(0,-12px,0) rotate(0)}12%{opacity:.48}84%{opacity:.28}100%{opacity:0;transform:translate3d(var(--ixp-moment-drift,18px),105vh,0) rotate(150deg)}}
+@media(max-width:600px){#ixp-moments-greeting{top:9px;right:9px;width:calc(100vw - 18px);grid-template-columns:36px minmax(0,1fr) 26px;gap:9px;padding:10px 10px 10px 11px;border-radius:14px}#ixp-moments-greeting .ixp-moments-mark{width:36px;height:36px;border-radius:11px;font-size:18px}#ixp-moments-greeting strong{font-size:11px}#ixp-moments-greeting .ixp-moments-message{font-size:9.5px}#ixp-moments-greeting .ixp-moments-eyebrow{font-size:7px}}
+@media(prefers-reduced-motion:reduce){#ixp-moments-greeting{animation:none}.ixp-moment-spark{display:none}#ixp-moments-greeting button{transition:none}}

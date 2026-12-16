@@ -1,15 +1,15 @@
-# invoice-x-pro-technology-dashboard
-Modern Firebase business portal with admin and representative dashboards, client submission, payment confirmation, and approval workflow.
+# Invoice X Pro — Moments seasonal experience
 
+This package contains the Invoice X Pro website bundle with the Moments seasonal design layer.
 
-## Viral Marketing Engine
-See `../VIRAL-MARKETING-ENGINE-SETUP.md` for Creatomate setup, Cloudflare Cron configuration, and deployment steps.
+## Website files
+- `index.html` — existing Invoice X Pro application with Moments integration.
+- `moments.css` and `moments.js` — premium seasonal greeting and subtle decorative effects.
+- `service-worker.js` — cache version 28 and offline precache for the Moments assets.
+- `firebase-messaging-sw.js` — existing Firebase messaging service worker.
 
+## Direct GitHub update
+See `GITHUB-UPDATE-GUIDE.md`. You can edit files from GitHub's website; Node.js, npm, terminal, and local build tools are not required.
 
-## Invoice X Pro Moments
-
-The global **Moments** seasonal experience is included in `index.html`, `moments.css` and `moments.js`. It uses the Africa/Lagos calendar, runs entirely in the browser, and does not write to Firebase or change invoice, payment, credit, representative, or authentication workflows. Seasonal styling is deliberately subtle and respects the device's reduced-motion preference. The service-worker cache version is incremented so deployed clients can receive the update.
-
-The seasonal calendar includes Christmas, New Year, Valentine's Day, Easter, Eid (approximate Gregorian dates subject to local moon sighting), Workers' Day, Mother's Day, Children's Day, Democracy Day, Father's Day and Nigeria Independence Day. When no event is active, the engine renders nothing and the original platform appearance is restored. A greeting can be dismissed for that event on the current browser.
-
-For deployment, upload the complete updated project contents. Keep `moments.js` and `moments.css` beside `index.html`; keep the updated `service-worker.js`.
+## Important
+Do not overwrite Firebase configuration, secrets, Firestore rules, or the deployed Cloudflare Worker just to install Moments. The `OPTIONAL-REFERENCE` and `CLOUDFLARE-WORKER` folders are included for reference/backup, not as files to upload during the seasonal UI update.
