@@ -1,0 +1,20 @@
+/* Invoice X Pro Moments — quiet seasonal details, intentionally non-intrusive. */
+#ixp-moments-root{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden;font-family:inherit}
+#ixp-moments-greeting{position:fixed;top:12px;right:14px;z-index:9991;display:flex;align-items:center;gap:9px;max-width:min(390px,calc(100vw - 28px));padding:9px 12px;border:1px solid rgba(204,174,111,.42);border-radius:999px;background:rgba(13,27,48,.94);color:#f7f2e7;box-shadow:0 8px 28px rgba(5,14,28,.16);font-size:12px;line-height:1.35;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:auto;animation:ixpMomentsIn .45s ease both}
+#ixp-moments-greeting[hidden]{display:none}
+#ixp-moments-greeting .ixp-moments-mark{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(215,184,119,.14);color:#e7c982;font-size:14px}
+#ixp-moments-greeting .ixp-moments-copy{min-width:0}
+#ixp-moments-greeting strong{display:block;color:#f2d99e;font-size:11px;letter-spacing:.045em}
+#ixp-moments-greeting span{display:block;color:rgba(255,255,255,.82)}
+#ixp-moments-greeting button{border:0;background:transparent;color:#d9dce2;font-size:17px;line-height:1;padding:2px 3px;cursor:pointer}
+.ixp-moment-spark{position:fixed;z-index:9990;pointer-events:none;color:var(--ixp-moment-color,#d9bd7d);opacity:0;animation:ixpMomentDrift var(--ixp-moment-duration,8s) linear forwards;text-shadow:0 1px 8px rgba(10,20,35,.12)}
+#ixp-moments-root[data-theme="christmas"]{--ixp-moment-color:#dce8e4}
+#ixp-moments-root[data-theme="new-year"]{--ixp-moment-color:#e6c879}
+#ixp-moments-root[data-theme="valentine"]{--ixp-moment-color:#d99aa7}
+#ixp-moments-root[data-theme="easter"]{--ixp-moment-color:#d9c9e7}
+#ixp-moments-root[data-theme="eid"]{--ixp-moment-color:#d7c27d}
+#ixp-moments-root[data-theme="independence"]{--ixp-moment-color:#b7d5bd}
+@keyframes ixpMomentsIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ixpMomentDrift{0%{opacity:0;transform:translate3d(0,-12px,0) rotate(0)}12%{opacity:.52}85%{opacity:.32}100%{opacity:0;transform:translate3d(var(--ixp-moment-drift,18px),105vh,0) rotate(150deg)}}
+@media(max-width:600px){#ixp-moments-greeting{top:8px;right:8px;max-width:calc(100vw - 16px);font-size:11px;padding:8px 10px}#ixp-moments-greeting strong{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#ixp-moments-greeting{animation:none}.ixp-moment-spark{display:none}}

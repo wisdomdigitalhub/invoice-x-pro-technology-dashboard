@@ -1709,6 +1709,9 @@ button{touch-action:manipulation}
 }
 </style>
 
+
+<link id="ixp-moments-style" rel="stylesheet" href="./moments.css">
+<script src="./moments.js" defer></script>
 </head>
 <body>
 
@@ -2742,6 +2745,12 @@ button{touch-action:manipulation}
       <h2>Admin overview</h2>
       <p>Manage representatives and review client submissions.</p>
     </div>
+    <section class="panel" id="ixpViralAdminPanel" style="border:1px solid #d8e2f0;background:linear-gradient(135deg,#f7faff,#fff);margin-bottom:18px;">
+      <div class="panel-head"><div><div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">Campaign operations</div><h3 style="margin:4px 0;">Viral Marketing Engine</h3><div class="hint">Manage the daily representative video campaign.</div></div><span class="status-chip pending" id="ixpViralAdminStatus">Setup required</span></div>
+      <p class="hint" style="line-height:1.6;">Generate one personalized MP4 for each accepted representative. Every video carries that representative's name, referral code, registration link and call to action. Daily automatic generation runs through the Cloudflare Cron Trigger after the video provider is configured.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn-primary" id="ixpViralAdminGenerate">Generate today's videos</button><span class="hint" id="ixpViralAdminResult">No campaign run yet.</span></div>
+      <div class="hint" style="margin-top:10px;">Provider: Creatomate template rendering · Output: vertical MP4 · One render per accepted representative per campaign day.</div>
+    </section>
 
     <div class="cards-row">
       <div class="stat-card"><div class="label">Representatives</div><div class="value" id="statRepCount">0</div></div>
@@ -3494,6 +3503,27 @@ button{touch-action:manipulation}
       </div>
       <div class="empty-state hidden" id="referralCommissionEmptyState">No Premium commissions yet.</div>
     </div>
+
+    <section class="panel ixp-viral-panel" id="ixpViralRepPanel" style="margin:18px 0;border:1px solid #d8e2f0;background:linear-gradient(135deg,#f7faff,#ffffff);">
+      <div class="panel-head" style="align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div><span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">✦ Your daily marketing studio</span><h3 style="margin:5px 0 3px;font-size:20px;">Viral Marketing Engine</h3><div class="hint">A ready-to-share Invoice X Pro campaign personalized with your referral details.</div></div>
+        <span id="ixpViralStatus" class="status-chip pending">Checking today's campaign</span>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:16px;align-items:start;">
+        <div style="background:#101d35;border-radius:16px;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:white;padding:18px;text-align:center;">
+          <div id="ixpViralVideoPlaceholder"><div style="font-size:42px;margin-bottom:8px;">▶</div><div style="font-size:17px;font-weight:900;">Your daily video is being prepared</div><div style="font-size:12px;color:#c7d4e8;margin-top:7px;">Your personal referral code will appear inside the finished video.</div></div>
+          <video id="ixpViralVideo" controls playsinline style="display:none;width:100%;max-height:420px;background:#07111f;border-radius:10px;"></video>
+        </div>
+        <div style="display:grid;gap:10px;">
+          <div><div class="hint" style="font-weight:800;text-transform:uppercase;letter-spacing:.7px;">Today's campaign</div><h4 id="ixpViralHeadline" style="font-size:17px;margin:5px 0;">A smarter way to run your business</h4><p id="ixpViralScript" style="font-size:13px;line-height:1.6;color:#526176;margin:0;">Your daily promotional message will appear here.</p></div>
+          <div style="padding:12px;border:1px solid #dce5f0;border-radius:12px;background:#fff;"><div class="hint">YOUR PERSONAL REFERRAL CODE</div><div id="ixpViralCode" style="font-size:22px;font-weight:950;letter-spacing:1.5px;color:#164f91;margin:4px 0;">—</div><button type="button" class="btn-sm" id="ixpViralCopyCode">Copy code</button></div>
+          <div><div class="hint" style="font-weight:800;">READY-TO-POST CAPTION</div><textarea id="ixpViralCaption" rows="5" readonly style="width:100%;margin-top:5px;resize:vertical;font-size:12px;line-height:1.5;"></textarea></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" id="ixpViralShareBtn" style="flex:1;min-width:150px;">Share today's video</button><button type="button" class="btn-sm" id="ixpViralDownloadBtn" style="display:none;">Download MP4</button><button type="button" class="btn-sm" id="ixpViralCopyCaption">Copy caption</button></div>
+          <button type="button" class="btn-sm" id="ixpViralRefreshBtn">↻ Check / generate today's video</button>
+          <div id="ixpViralHelp" class="hint" style="line-height:1.5;">Your video and caption are personalized for your referral link. Social platforms may require you to confirm the final post.</div>
+        </div>
+      </div>
+    </section>
 
     <div class="panel">
       <div class="panel-head">
@@ -4919,6 +4949,7 @@ onAuthStateChanged(auth, async (user)=>{
 
 // ================= ADMIN DASHBOARD =================
 function initAdminDashboard(){
+  initViralMarketingAdmin();
   loadCreditPackageSettings().then(()=>{creditPackageEditorDraft=JSON.parse(JSON.stringify(CREDIT_PACKAGES));renderCreditPackageEditor();});
   wireCreditPackageEditor();
   loadReps();
@@ -5258,6 +5289,7 @@ function initRepDashboard(uid, data){
   loadClientsForRep(uid);
   loadMaterialsForRep();
   loadReferralEarningsForRep(uid, data);
+  initViralMarketingForRep(uid, data);
   if($("repBankName")) $("repBankName").value = data.bankName || "";
   if($("repAccountName")) $("repAccountName").value = data.accountName || "";
   if($("repAccountNumber")) $("repAccountNumber").value = data.accountNumber || "";
@@ -5279,6 +5311,79 @@ function initRepDashboard(uid, data){
       }catch(err){ setFormMsg(msg, err.message || "Could not save bank details.", "error"); }
     });
   }
+}
+
+// ================= VIRAL MARKETING ENGINE =================
+function ixpViralSetStatus(label, kind="pending"){
+  const el=$("ixpViralStatus"); if(!el) return;
+  el.textContent=label; el.className="status-chip "+(kind==="success"?"approved":kind==="error"?"rejected":"pending");
+}
+async function ixpViralApi(path, payload={}){
+  if(!currentUser) throw new Error("Please sign in again to access your marketing studio.");
+  const token=await currentUser.getIdToken(true);
+  const response=await fetch(IXP_PUSH_WORKER_URL+path,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok) throw new Error(data.error||"Marketing service returned HTTP "+response.status);
+  return data;
+}
+function initViralMarketingForRep(uid, profile){
+  const root=$("ixpViralRepPanel"); if(!root) return;
+  const code=String(profile.accountCode||"").trim().toUpperCase();
+  $("ixpViralCode").textContent=code||"CODE NOT FOUND";
+  const link=window.location.origin+window.location.pathname+"?ref="+encodeURIComponent(code);
+  const captionFallback=`Need a smarter way to manage your business? Discover Invoice X Pro for professional invoicing, receipts and business tools.\n\nCreate your account here: ${link}\nUse my referral code: ${code}\n\n#InvoiceXPro #BusinessGrowth #SmallBusiness`;
+  $("ixpViralCaption").value=captionFallback;
+  const copy=(value)=>navigator.clipboard?.writeText(value).then(()=>toast("Copied successfully.")).catch(()=>toast("Copy was not available on this device."));
+  $("ixpViralCopyCode").onclick=()=>copy(code);
+  $("ixpViralCopyCaption").onclick=()=>copy($("ixpViralCaption").value);
+  const refresh=async()=>{
+    const btn=$("ixpViralRefreshBtn"); if(btn){btn.disabled=true;btn.textContent="Preparing today's campaign…";}
+    ixpViralSetStatus("Preparing today's campaign");
+    try{
+      const result=await ixpViralApi("/marketing/rep/daily",{});
+      const item=result.campaign||{};
+      if(item.headline) $("ixpViralHeadline").textContent=item.headline;
+      if(item.script) $("ixpViralScript").textContent=item.script;
+      if(item.referralCode) $("ixpViralCode").textContent=item.referralCode;
+      if(item.caption) $("ixpViralCaption").value=item.caption;
+      const video=$("ixpViralVideo"),placeholder=$("ixpViralVideoPlaceholder");
+      if(item.videoUrl && item.status==="succeeded"){
+        video.src=item.videoUrl;video.style.display="block";placeholder.style.display="none";
+        ixpViralSetStatus("Video ready to share","success");
+        $("ixpViralHelp").textContent="Your personalized MP4 is ready. Download or share it, then publish with the caption above.";
+      }else if(item.status==="setup_required"){
+        ixpViralSetStatus("Video service setup required");
+        $("ixpViralHelp").textContent="Your personalized caption and referral details are ready. The administrator must finish the Creatomate API and template setup before MP4 videos can render.";
+        placeholder.querySelector("div:nth-child(2)").textContent="Your daily campaign is ready — video rendering is awaiting setup";
+      }else{
+        ixpViralSetStatus(item.status==="failed"?"Video render failed":"Video rendering in progress",item.status==="failed"?"error":"pending");
+        $("ixpViralHelp").textContent="The video is being rendered. Check again shortly; your caption and referral code are already ready.";
+      }
+      if(item.status==="succeeded"&&item.videoUrl){$("ixpViralShareBtn").dataset.videoUrl=item.videoUrl;const dl=$("ixpViralDownloadBtn");dl.style.display="inline-flex";dl.onclick=()=>{const a=document.createElement("a");a.href=item.videoUrl;a.download=`Invoice-X-Pro-${code}-${new Date().toISOString().slice(0,10)}.mp4`;a.target="_blank";a.rel="noopener";a.click();};}
+    }catch(err){ixpViralSetStatus("Could not load campaign","error");$("ixpViralHelp").textContent=err.message||"Please try again later.";}
+    finally{if(btn){btn.disabled=false;btn.textContent="↻ Check / generate today's video";}}
+  };
+  $("ixpViralRefreshBtn").onclick=refresh;
+  $("ixpViralShareBtn").onclick=async()=>{
+    const videoUrl=$("ixpViralVideo")?.src||"";const caption=$("ixpViralCaption")?.value||"";
+    if(videoUrl&&navigator.share){try{const response=await fetch(videoUrl);if(!response.ok)throw new Error("Video download failed");const blob=await response.blob();const file=new File([blob],`Invoice-X-Pro-${code}-${new Date().toISOString().slice(0,10)}.mp4`,{type:"video/mp4"});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:"Invoice X Pro — Daily Campaign",text:caption,files:[file]});return;}}catch(e){if(e?.name==="AbortError")return;}}
+    const shareUrl="https://wa.me/?text="+encodeURIComponent(caption+(videoUrl?"\n\nWatch/download my video: "+videoUrl:""));window.open(shareUrl,"_blank","noopener");
+  };
+  refresh();
+}
+function initViralMarketingAdmin(){
+  const btn=$("ixpViralAdminGenerate");if(!btn||btn.dataset.wired)return;btn.dataset.wired="1";
+  btn.addEventListener("click",async()=>{
+    btn.disabled=true;btn.textContent="Generating personalized videos…";
+    const resultEl=$("ixpViralAdminResult"),status=$("ixpViralAdminStatus");
+    if(resultEl)resultEl.textContent="Contacting the secure campaign service…";
+    try{
+      const result=await ixpViralApi("/admin/marketing/generate-daily",{});
+      if(resultEl)resultEl.textContent=`Processed ${result.processed||0} representatives · ${result.ready||0} ready · ${result.pending||0} pending`;
+      if(status){status.textContent=result.providerConfigured?"Provider connected":"Setup required";status.className="status-chip "+(result.providerConfigured?"approved":"pending");}
+    }catch(err){if(resultEl)resultEl.textContent=err.message||"Could not start campaign.";if(status){status.textContent="Action failed";status.className="status-chip rejected";}}
+    finally{btn.disabled=false;btn.textContent="Generate today's videos";}
+  });
 }
 
 // ---------- Referral Earnings (self-signup referral link → Premium commission) ----------
