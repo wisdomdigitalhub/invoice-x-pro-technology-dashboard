@@ -388,9 +388,35 @@ async function firestoreDelete(env, access, path) {
   if (!r.ok && r.status !== 404) throw new Error(`Firestore delete failed: ${r.status}`);
 }
 async function getUserProfile(env, access, uid) {
-  const r = await fetch(`${dbBase(env)}/users/${encodeURIComponent(uid)}`, { headers: { Authorization: `Bearer ${access}` } });
-  if (!r.ok) return null;
-  const d = await r.json(); const f = d.fields || {};
+  const url = `${dbBase(env)}/users/${encodeURIComponent(uid)}`;
+
+  let r;
+  try {
+    r = await fetch(url, {
+      headers: { Authorization: `Bearer ${access}` }
+    });
+  } catch (error) {
+    console.error("Firestore profile lookup network failure");
+    throw new Error("Firestore profile lookup failed: network error");
+  }
+
+  // A 404 means this authenticated user has no matching Firestore profile.
+  if (r.status === 404) return null;
+
+  // Do not hide permission, authentication, or project-configuration errors.
+  if (!r.ok) {
+    console.error("Firestore profile lookup failed", r.status);
+    throw new Error(`Firestore profile lookup failed (HTTP ${r.status})`);
+  }
+
+  let d;
+  try {
+    d = await r.json();
+  } catch (error) {
+    throw new Error("Firestore profile response was invalid");
+  }
+
+  const f = d.fields || {};
   return { role: f.role?.stringValue || "client" };
 }
 async function findDevices(env, access, target) {
