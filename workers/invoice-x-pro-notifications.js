@@ -3,7 +3,7 @@
  * Required secret: GOOGLE_SERVICE_ACCOUNT_JSON
  * Required vars: FIREBASE_PROJECT_ID, FIREBASE_API_KEY, ALLOWED_ORIGIN
  * Required secret: GOOGLE_SERVICE_ACCOUNT_JSON
- * Daily campaigns are prepared here; personalised videos render locally in the representative browser.
+ * Daily personalised MP4 videos are rendered by the GitHub Actions FFmpeg workflow and stored in Cloudinary.
  */
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -11,11 +11,9 @@ const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging https://ww
 
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil((async () => {
-      const access = await getServiceAccessToken(env);
-      const result = await generateDailyForAllReps(env, access);
-      console.log("Invoice X Pro daily marketing campaign", JSON.stringify(result));
-    })());
+    ctx.waitUntil(dispatchDailyVideoWorkflow(env).then(result => {
+      console.log("Invoice X Pro daily video workflow dispatched", JSON.stringify(result));
+    }).catch(error => console.error("Daily video workflow dispatch failed", error?.message || error)));
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -56,7 +54,8 @@ export default {
         const profile = await getUserProfile(env, svc, user.uid);
         if (profile?.role !== "admin") return respond({ error: "Administrator access required" }, 403);
         const result = await generateDailyForAllReps(env, svc);
-        return respond({ ok: true, providerConfigured: true, rendering: "browser", ...result });
+        const dispatch = await dispatchDailyVideoWorkflow(env);
+        return respond({ ok: true, providerConfigured: true, rendering: "github-actions-ffmpeg-cloudinary", ...result, dispatched: true, workflow: dispatch });
       }
 
       if (url.pathname === "/register-device") {
@@ -289,29 +288,17 @@ function makeRepCampaign(uid,profile,date=new Date()) {
 async function renderRepCampaign(env, svc, uid, profile, dateKey, campaign) {
   const docId=`${uid}_${dateKey}`.replace(/[^A-Za-z0-9_-]/g,"_");
   const existing=await firestoreGet(env,svc,`marketingVideos/${docId}`);
-  // Keep a campaign already prepared by this browser-rendering version.
-  if(existing && existing.data.provider==="browser" && existing.data.status==="prepared") return existing.data;
+  if(existing?.data?.status==="succeeded" && existing.data.videoUrl) return existing.data;
   const now=new Date().toISOString();
   const data={
-    repUid:uid,
-    repName:String(profile.fullName||profile.name||"Invoice X Pro Representative"),
-    campaignDate:dateKey,
-    campaignId:campaign.id,
-    headline:campaign.headline,
-    script:campaign.script,
-    cta:campaign.cta,
-    referralCode:campaign.referralCode,
-    referralLink:campaign.referralLink,
-    caption:campaign.caption,
-    hashtags:campaign.hashtags,
-    instructions:campaign.instructions,
-    status:"prepared",
-    provider:"browser",
-    videoUrl:"",
-    renderId:"",
-    renderError:"",
-    createdAt:existing?.data.createdAt||now,
-    updatedAt:now
+    repUid:uid, repName:String(profile.fullName||profile.name||"Invoice X Pro Representative"),
+    campaignDate:dateKey, campaignId:campaign.id, headline:campaign.headline, script:campaign.script,
+    cta:campaign.cta, referralCode:campaign.referralCode, referralLink:campaign.referralLink,
+    caption:campaign.caption, hashtags:campaign.hashtags, instructions:campaign.instructions,
+    status:existing?.data?.status==="rendering"?"rendering":"queued",
+    provider:"github-actions-ffmpeg-cloudinary", videoUrl:existing?.data?.videoUrl||"",
+    renderId:existing?.data?.renderId||"", renderError:"",
+    createdAt:existing?.data?.createdAt||now, updatedAt:now
   };
   await firestoreSetRich(env,svc,`marketingVideos/${docId}`,data);
   return data;
@@ -321,16 +308,26 @@ async function ensureRepDailyVideo(env,svc,uid,profile) {
   return renderRepCampaign(env,svc,uid,profile,dateKey,campaign);
 }
 async function generateDailyForAllReps(env,svc) {
-  const reps=await queryAcceptedReps(env,svc);let ready=0,pending=0,failed=0;
+  const reps=await queryAcceptedReps(env,svc);let queued=0,ready=0,failed=0;
   const dateKey=ixpDateKey();
   for(let i=0;i<reps.length;i+=4) {
     const batch=await Promise.all(reps.slice(i,i+4).map(async rep=>{
       try{return await renderRepCampaign(env,svc,rep.uid,rep,dateKey,makeRepCampaign(rep.uid,rep));}
-      catch(e){console.error("Daily marketing render failed for",rep.uid,e?.message||e);return {status:"failed"};}
+      catch(e){console.error("Daily marketing queue failed for",rep.uid,e?.message||e);return {status:"failed"};}
     }));
-    for(const item of batch){if(item.status==="prepared"||item.status==="succeeded")ready++;else if(item.status==="failed")failed++;else pending++;}
+    for(const item of batch){if(item.status==="succeeded"&&item.videoUrl)ready++;else if(item.status==="failed")failed++;else queued++;}
   }
-  return {processed:reps.length,ready,pending,failed,date:dateKey,rendering:"browser"};
+  return {processed:reps.length,queued,ready,failed,date:dateKey,rendering:"github-actions-ffmpeg-cloudinary"};
+}
+async function dispatchDailyVideoWorkflow(env) {
+  if(!env.GITHUB_ACTIONS_TOKEN) throw new Error("Missing GITHUB_ACTIONS_TOKEN Worker secret. Add a GitHub token with Actions: write permission.");
+  const repo=env.GITHUB_REPOSITORY||"wisdomdigitalhub/invoice-x-pro-technology-dashboard";
+  const response=await fetch(`https://api.github.com/repos/${repo}/actions/workflows/daily-video-render.yml/dispatches`,{
+    method:"POST",headers:{Authorization:`Bearer ${env.GITHUB_ACTIONS_TOKEN}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Invoice-X-Pro-Worker","Content-Type":"application/json"},
+    body:JSON.stringify({ref:"main"})
+  });
+  if(response.status!==204) throw new Error(`GitHub Actions dispatch failed (${response.status}): ${(await response.text()).slice(0,220)}`);
+  return {status:"queued",workflow:"daily-video-render.yml",repository:repo};
 }
 
 async function authenticate(request, env) {
