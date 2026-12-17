@@ -5323,7 +5323,7 @@ async function ixpViralApi(path, payload={}){
   const token=await currentUser.getIdToken(true);
   const response=await fetch(IXP_PUSH_WORKER_URL+path,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok) throw new Error(data.error||"Campaign service returned HTTP "+response.status);
+  if(!response.ok||!data.ok) throw new Error(data.detail ? `${data.error||"Campaign service error"}: ${data.detail}` : (data.error||"Campaign service returned HTTP "+response.status));
   return data;
 }
 let ixpCreativeBlob=null, ixpCreativeObjectUrl="", ixpCreativeFileName="", ixpCreativeBusy=false;
