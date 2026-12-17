@@ -2746,10 +2746,10 @@ button{touch-action:manipulation}
       <p>Manage representatives and review client submissions.</p>
     </div>
     <section class="panel" id="ixpViralAdminPanel" style="border:1px solid #d8e2f0;background:linear-gradient(135deg,#f7faff,#fff);margin-bottom:18px;">
-      <div class="panel-head"><div><div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">Campaign operations</div><h3 style="margin:4px 0;">Viral Marketing Engine</h3><div class="hint">Manage the daily representative video campaign.</div></div><span class="status-chip pending" id="ixpViralAdminStatus">Setup required</span></div>
-      <p class="hint" style="line-height:1.6;">Prepare a fresh personalised campaign for every accepted representative. When each representative opens their dashboard, the free browser-based Creative Studio renders their own animated video with original background sound, referral details and a ready-to-share caption.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn-primary" id="ixpViralAdminGenerate">Prepare today's campaigns</button><span class="hint" id="ixpViralAdminResult">No campaign run yet.</span></div>
-      <div class="hint" style="margin-top:10px;">Engine: Invoice X Pro browser studio · Portrait 9:16 · Original generated soundtrack · Daily campaign preparation via Cloudflare Cron.</div>
+      <div class="panel-head"><div><div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">Campaign operations</div><h3 style="margin:4px 0;">Viral Marketing Engine</h3><div class="hint">Automatically generate and publish each accepted representative’s personalised daily MP4 video.</div></div><span class="status-chip pending" id="ixpViralAdminStatus">Setup required</span></div>
+      <p class="hint" style="line-height:1.6;">Start cloud rendering for every accepted representative. FFmpeg creates each personalised 9:16 MP4 with original background music, referral details and a ready-to-share caption, then uploads it to Cloudinary.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn-primary" id="ixpViralAdminGenerate">Generate today's videos</button><span class="hint" id="ixpViralAdminResult">No campaign run yet.</span></div>
+      <div class="hint" style="margin-top:10px;">Engine: GitHub Actions + FFmpeg · Cloudinary video hosting · Portrait 9:16 MP4 · Original generated soundtrack · Daily cloud schedule at 06:00 UTC.</div>
     </section>
 
     <div class="cards-row">
@@ -3506,21 +3506,21 @@ button{touch-action:manipulation}
 
     <section class="panel ixp-viral-panel" id="ixpViralRepPanel" style="margin:18px 0;border:1px solid #d8e2f0;background:linear-gradient(135deg,#f7faff,#ffffff);">
       <div class="panel-head" style="align-items:flex-start;gap:12px;flex-wrap:wrap;">
-        <div><span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">✦ Your daily marketing studio</span><h3 style="margin:5px 0 3px;font-size:20px;">Viral Marketing Engine</h3><div class="hint">A ready-to-share Invoice X Pro campaign personalized with your referral details.</div></div>
+        <div><span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">✦ Your automated daily marketing video</span><h3 style="margin:5px 0 3px;font-size:20px;">Viral Marketing Engine</h3><div class="hint">A ready-to-share Invoice X Pro campaign personalized with your referral details.</div></div>
         <span id="ixpViralStatus" class="status-chip pending">Checking today's campaign</span>
       </div>
       <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:16px;align-items:start;">
         <div style="background:#101d35;border-radius:16px;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:white;padding:18px;text-align:center;">
-          <div id="ixpViralVideoPlaceholder"><div style="font-size:42px;margin-bottom:8px;">✦</div><div style="font-size:17px;font-weight:900;">Your personal campaign is ready</div><div style="font-size:12px;color:#c7d4e8;margin-top:7px;">Create your animated video with original background sound.</div></div>
+          <div id="ixpViralVideoPlaceholder"><div style="font-size:42px;margin-bottom:8px;">✦</div><div style="font-size:17px;font-weight:900;">Your personal video is being prepared</div><div style="font-size:12px;color:#c7d4e8;margin-top:7px;">Your personalised MP4 with original background music will appear here automatically.</div></div>
           <video id="ixpViralVideo" controls playsinline style="display:none;width:100%;max-height:420px;background:#07111f;border-radius:10px;"></video>
         </div>
         <div style="display:grid;gap:10px;">
           <div><div class="hint" style="font-weight:800;text-transform:uppercase;letter-spacing:.7px;">Today's campaign</div><h4 id="ixpViralHeadline" style="font-size:17px;margin:5px 0;">A smarter way to run your business</h4><p id="ixpViralScript" style="font-size:13px;line-height:1.6;color:#526176;margin:0;">Your daily promotional message will appear here.</p></div>
           <div style="padding:12px;border:1px solid #dce5f0;border-radius:12px;background:#fff;"><div class="hint">YOUR PERSONAL REFERRAL CODE</div><div id="ixpViralCode" style="font-size:22px;font-weight:950;letter-spacing:1.5px;color:#164f91;margin:4px 0;">—</div><button type="button" class="btn-sm" id="ixpViralCopyCode">Copy code</button></div>
           <div><div class="hint" style="font-weight:800;">READY-TO-POST CAPTION</div><textarea id="ixpViralCaption" rows="5" readonly style="width:100%;margin-top:5px;resize:vertical;font-size:12px;line-height:1.5;"></textarea></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" id="ixpViralCreateBtn" style="flex:1;min-width:150px;">✦ Create my video</button><button type="button" class="btn-primary" id="ixpViralShareBtn" style="flex:1;min-width:150px;" disabled>Share video</button><button type="button" class="btn-sm" id="ixpViralDownloadBtn" style="display:none;">Download video</button><button type="button" class="btn-sm" id="ixpViralCopyCaption">Copy caption</button></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn-sm" id="ixpViralRefreshBtn">↻ Refresh campaign</button><label class="hint" style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ixpViralSoundToggle" checked style="width:auto;"> Original background sound</label></div>
-          <div id="ixpViralHelp" class="hint" style="line-height:1.5;">Your video is created on this device. Keep this page open while it renders; download or share the finished video with your caption.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" id="ixpViralShareBtn" style="flex:1;min-width:150px;" disabled>Share video</button><a class="btn-sm" id="ixpViralDownloadBtn" style="display:none;" target="_blank" rel="noopener noreferrer" download>Download MP4</a><button type="button" class="btn-sm" id="ixpViralCopyCaption">Copy caption</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn-sm" id="ixpViralRefreshBtn">↻ Refresh video status</button><span class="hint">Videos are generated automatically in the cloud.</span></div>
+          <div id="ixpViralHelp" class="hint" style="line-height:1.5;">Your personalised MP4 is generated automatically each day, even when you are offline. It will appear here when rendering and upload finish.</div>
         </div>
       </div>
     </section>
@@ -5326,102 +5326,45 @@ async function ixpViralApi(path, payload={}){
   if(!response.ok||!data.ok) throw new Error(data.detail ? `${data.error||"Campaign service error"}: ${data.detail}` : (data.error||"Campaign service returned HTTP "+response.status));
   return data;
 }
-let ixpCreativeBlob=null, ixpCreativeObjectUrl="", ixpCreativeFileName="", ixpCreativeBusy=false;
-function ixpCreativeEsc(ctx,text,x,y,maxWidth,lineHeight){
-  const words=String(text||"").split(/\s+/);let line="",yy=y;
-  for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,yy);line=word;yy+=lineHeight;}else line=test;}
-  if(line)ctx.fillText(line,x,yy);return yy;
-}
-function ixpCreativeRoundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):(ctx.rect(x,y,w,h));}
-function ixpCreativeDrawScene(ctx,scene,t,info){
-  const W=720,H=1280, gold="#E5C27A", white="#F8FAFF", muted="#B9C8DE";
-  const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#081326");g.addColorStop(.55,"#142B4C");g.addColorStop(1,"#07101F");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  // Animated gold light ribbons and particles
-  ctx.save();ctx.globalAlpha=.15;for(let i=0;i<5;i++){ctx.strokeStyle=gold;ctx.lineWidth=2+i*.8;ctx.beginPath();const yy=180+i*220+Math.sin(t*.8+i)*24;ctx.moveTo(-60,yy);ctx.bezierCurveTo(180,yy-120+Math.sin(t+i)*35,480,yy+130,790,yy-40);ctx.stroke();}ctx.restore();
-  for(let i=0;i<24;i++){const x=(i*137+Math.sin(t*.6+i)*28)%720,y=(i*211+t*22)%1280;ctx.globalAlpha=.15+((i%4)*.06);ctx.fillStyle=gold;ctx.beginPath();ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
-  // Brand frame
-  ctx.strokeStyle="rgba(229,194,122,.72)";ctx.lineWidth=2;ixpCreativeRoundRect(ctx,34,34,652,1212,30);ctx.stroke();
-  ctx.textAlign="center";ctx.fillStyle=gold;ctx.font="800 22px Arial";ctx.fillText("INVOICE X PRO",360,100);
-  ctx.fillStyle=muted;ctx.font="600 13px Arial";ctx.fillText("SMART BUSINESS. BETTER MANAGEMENT.",360,130);
-  const scenes=[
-    {eyebrow:"THE SMARTER WAY TO WORK",title:"GROW YOUR\nBUSINESS WITH\nCONFIDENCE",body:"Make every business day more organised, professional and productive."},
-    {eyebrow:"LESS PAPERWORK. MORE PROGRESS.",title:"YOUR TIME\nIS VALUABLE",body:"Move beyond scattered notes and repetitive paperwork. Bring everyday business tasks into one organised place."},
-    {eyebrow:"MEET YOUR BUSINESS PARTNER",title:"INVOICE\nX PRO",body:"A smarter digital experience for invoicing, receipts and business management."},
-    {eyebrow:"TOOLS THAT WORK WITH YOU",title:"WORK SMARTER\nEVERY DAY",body:"Create professional invoices. Manage receipts. Keep customer information organised. Stay in control."},
-    {eyebrow:"A PERSONAL INVITATION",title:info.name.toUpperCase(),body:"Your Invoice X Pro representative. Here to help you get started."},
-    {eyebrow:"YOUR PERSONAL REFERRAL CODE",title:info.code,body:"Register through my personal link and enter this code to connect your account with me."},
-    {eyebrow:"TAKE THE NEXT STEP",title:"START WITH\nINVOICE X PRO",body:"Visit the link below and discover a smarter way to manage your business."}
-  ];
-  const d=scenes[scene];ctx.textAlign="center";ctx.fillStyle=gold;ctx.font="800 17px Arial";ctx.fillText(d.eyebrow,360,scene===4?270:scene===5?270:300);
-  ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=18;ctx.fillStyle=white;ctx.font=scene===5?"900 62px Arial":"900 60px Arial";
-  const titleLines=d.title.split("\n");let ty=scene===4||scene===5?500:490;titleLines.forEach(line=>{ctx.fillText(line,360,ty);ty+=78;});ctx.shadowBlur=0;
-  ctx.fillStyle=muted;ctx.font="400 25px Arial";ixpCreativeEsc(ctx,d.body,360,ty+35,540,39);
-  if(scene===5){ctx.fillStyle=gold;ctx.font="800 22px Arial";ctx.fillText("MY REFERRAL CODE",360,ty+155);ctx.fillStyle=white;ctx.font="900 38px Arial";ctx.fillText(info.code,360,ty+205);}
-  if(scene===4){ctx.fillStyle=gold;ctx.font="700 20px Arial";ctx.fillText("YOUR OFFICIAL REPRESENTATIVE",360,ty+115);}
-  if(scene===6){ctx.fillStyle=gold;ctx.font="700 17px Arial";ixpCreativeEsc(ctx,info.link,360,ty+145,560,28);}
-  ctx.fillStyle="rgba(229,194,122,.9)";ctx.fillRect(110,1138,500,2);ctx.fillStyle=white;ctx.font="700 18px Arial";ctx.fillText("SMART BUSINESS. BETTER MANAGEMENT.",360,1185);
-  ctx.fillStyle=muted;ctx.font="13px Arial";ctx.fillText("INVOICE X PRO TECHNOLOGY  •  " +(scene+1)+" / 7",360,1215);
-  // progress
-  ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(110,1240,500,5);ctx.fillStyle=gold;ctx.fillRect(110,1240,500*((scene+((t%4)/4))/7),5);
-}
-function ixpCreativeStartMusic(audioCtx,destination){
-  const master=audioCtx.createGain();master.gain.value=.10;master.connect(destination);
-  const notes=[261.63,329.63,392,493.88,392,329.63,293.66,349.23];let nodes=[];
-  notes.forEach((hz,i)=>{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type="sine";osc.frequency.value=hz;gain.gain.value=0;osc.connect(gain);gain.connect(master);osc.start();nodes.push({osc,gain,hz,i});});
-  const bass=audioCtx.createOscillator(),bg=audioCtx.createGain();bass.type="triangle";bass.frequency.value=65.41;bg.gain.value=.12;bass.connect(bg);bg.connect(master);bass.start();
-  const start=audioCtx.currentTime;nodes.forEach((n)=>{const beat=2.1;for(let k=0;k<30;k++){const at=start+k*beat+(n.i%4)*.18;n.gain.gain.setValueAtTime(.0001,at);n.gain.gain.exponentialRampToValueAtTime(.13,at+.12);n.gain.gain.exponentialRampToValueAtTime(.0001,at+1.5);}});
-  return ()=>{try{nodes.forEach(n=>n.osc.stop());bass.stop();}catch(_){}};
-}
-async function ixpCreatePersonalVideo(info){
-  if(ixpCreativeBusy)return;ixpCreativeBusy=true;
-  const create=$("ixpViralCreateBtn"),help=$("ixpViralHelp"),video=$("ixpViralVideo"),placeholder=$("ixpViralVideoPlaceholder"),sound=$("ixpViralSoundToggle")?.checked!==false;
-  create.disabled=true;create.textContent="Creating your video…";ixpViralSetStatus("Creating your personalised video");
-  let stream=null,audioCtx=null,stopMusic=null,raf=0;
-  try{
-    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error("Video creation is not supported by this browser. Please use the latest Chrome or Edge browser.");
-    const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;const ctx=canvas.getContext("2d");
-    const mimeCandidates=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
-    const mime=mimeCandidates.find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error("This browser cannot export a supported video format. Please try Chrome or Edge.");
-    stream=canvas.captureStream(30);let audioTracks=[];
-    if(sound&&window.AudioContext){audioCtx=new AudioContext();await audioCtx.resume();const dest=audioCtx.createMediaStreamDestination();stopMusic=ixpCreativeStartMusic(audioCtx,dest);audioTracks=dest.stream.getAudioTracks();audioTracks.forEach(track=>stream.addTrack(track));}
-    const chunks=[];const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000,audioBitsPerSecond:128000});
-    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-    const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=()=>reject(new Error("The browser stopped the video recording unexpectedly."));});
-    const duration=28,started=performance.now();
-    const draw=now=>{const elapsed=(now-started)/1000,scene=Math.min(6,Math.floor(elapsed/4));ixpCreativeDrawScene(ctx,scene,elapsed,info);if(elapsed<duration)raf=requestAnimationFrame(draw);else if(recorder.state==="recording")recorder.stop();};
-    ixpCreativeDrawScene(ctx,0,0,info);recorder.start(500);raf=requestAnimationFrame(draw);await finished;
-    const blob=new Blob(chunks,{type:mime.split(";")[0]});if(blob.size<100000)throw new Error("The video file was too small to be valid. Please try again.");
-    if(ixpCreativeObjectUrl)URL.revokeObjectURL(ixpCreativeObjectUrl);ixpCreativeBlob=blob;ixpCreativeObjectUrl=URL.createObjectURL(blob);
-    const ext="webm";ixpCreativeFileName=`Invoice-X-Pro-${info.code}-${new Date().toISOString().slice(0,10)}.${ext}`;
-    video.src=ixpCreativeObjectUrl;video.style.display="block";video.load();placeholder.style.display="none";
-    const dl=$("ixpViralDownloadBtn");dl.style.display="inline-flex";dl.textContent="Download WebM";dl.onclick=()=>{const a=document.createElement("a");a.href=ixpCreativeObjectUrl;a.download=ixpCreativeFileName;a.click();};
-    $("ixpViralShareBtn").disabled=false;$("ixpViralShareBtn").onclick=async()=>{const file=new File([ixpCreativeBlob],ixpCreativeFileName,{type:ixpCreativeBlob.type});const caption=$("ixpViralCaption").value;if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({title:"Invoice X Pro — My daily campaign",text:caption,files:[file]});return;}catch(e){if(e.name==="AbortError")return;}}const a=document.createElement("a");a.href=ixpCreativeObjectUrl;a.download=ixpCreativeFileName;a.click();const wa="https://wa.me/?text="+encodeURIComponent(caption+"\n\nI have downloaded the video. Please attach it to this WhatsApp message.");window.open(wa,"_blank","noopener");};
-    ixpViralSetStatus("Your video is ready","success");help.textContent=`Your personalised 28-second video is ready (${Math.round(blob.size/1024)} KB). Format: WebM${sound?" with original background sound":" (sound disabled)"}. Download it or share it from this device.`;
-  }catch(err){ixpViralSetStatus("Video could not be created","error");help.textContent=err.message||"Please try again.";}
-  finally{cancelAnimationFrame(raf);if(stopMusic)stopMusic();if(stream)stream.getTracks().forEach(t=>t.stop());if(audioCtx)audioCtx.close().catch(()=>{});ixpCreativeBusy=false;create.disabled=false;create.textContent="✦ Create my video";}
-}
 function initViralMarketingForRep(uid, profile){
   const root=$("ixpViralRepPanel");if(!root)return;
   const code=String(profile.accountCode||"").trim().toUpperCase(),name=String(profile.fullName||profile.name||currentUser?.displayName||"Invoice X Pro Representative").trim();
-  const link=window.location.origin+window.location.pathname+"?ref="+encodeURIComponent(code);
-  const info={code,name,link};$("ixpViralCode").textContent=code||"CODE NOT FOUND";
+  const link="https://wisdomdigitalhub.github.io/invoice-x-pro-technology-dashboard/?ref="+encodeURIComponent(code);
   const captionFallback=`Your business deserves a smarter way to work. Discover Invoice X Pro for professional invoicing, receipts and everyday business tools.\n\nCreate your account here: ${link}\nUse my personal referral code: ${code}\n\nSmart Business. Better Management.\n#InvoiceXPro #BusinessGrowth #SmallBusiness`;
-  $("ixpViralCaption").value=captionFallback;
+  $("ixpViralCode").textContent=code||"CODE NOT FOUND";$("ixpViralCaption").value=captionFallback;
   const copy=value=>navigator.clipboard?.writeText(value).then(()=>toast("Copied successfully.")).catch(()=>toast("Copy was not available on this device."));
   $("ixpViralCopyCode").onclick=()=>copy(code);$("ixpViralCopyCaption").onclick=()=>copy($("ixpViralCaption").value);
-  $("ixpViralCreateBtn").onclick=()=>ixpCreatePersonalVideo(info);
-  const refresh=async()=>{const btn=$("ixpViralRefreshBtn");if(btn){btn.disabled=true;btn.textContent="Checking campaign…";}ixpViralSetStatus("Loading today's campaign");
-    try{const result=await ixpViralApi("/marketing/rep/daily",{}),item=result.campaign||{};if(item.headline)$("ixpViralHeadline").textContent=item.headline;if(item.script)$("ixpViralScript").textContent=item.script;if(item.referralCode)$("ixpViralCode").textContent=item.referralCode;if(item.caption)$("ixpViralCaption").value=item.caption;
-      ixpViralSetStatus("Your daily campaign is ready","success");$("ixpViralHelp").textContent="Your personal campaign is ready. Tap Create my video; keep this page open while the animated video and original soundtrack are produced on your device.";$("ixpViralVideoPlaceholder").querySelector("div:nth-child(2)").textContent="Your personal campaign is ready — create your video";
-    }catch(err){ixpViralSetStatus("Could not load campaign","error");$("ixpViralHelp").textContent=err.message||"Please try again later.";}finally{if(btn){btn.disabled=false;btn.textContent="↻ Refresh campaign";}}};
+  const refresh=async()=>{
+    const btn=$("ixpViralRefreshBtn");if(btn){btn.disabled=true;btn.textContent="Checking video…";}
+    ixpViralSetStatus("Checking today's video");
+    try{
+      const result=await ixpViralApi("/marketing/rep/daily",{}),item=result.campaign||{};
+      if(item.headline)$("ixpViralHeadline").textContent=item.headline;if(item.script)$("ixpViralScript").textContent=item.script;
+      if(item.referralCode)$("ixpViralCode").textContent=item.referralCode;if(item.caption)$("ixpViralCaption").value=item.caption;
+      const video=$("ixpViralVideo"),placeholder=$("ixpViralVideoPlaceholder"),download=$("ixpViralDownloadBtn"),share=$("ixpViralShareBtn");
+      if(item.status==="succeeded"&&item.videoUrl){
+        video.src=item.videoUrl;video.style.display="block";video.load();placeholder.style.display="none";
+        download.href=item.videoUrl;download.download=`Invoice-X-Pro-${item.referralCode||code}-${item.campaignDate||new Date().toISOString().slice(0,10)}.mp4`;download.style.display="inline-flex";
+        share.disabled=false;share.onclick=()=>{const text=$("ixpViralCaption").value;window.open("https://wa.me/?text="+encodeURIComponent(text+"\n\nVideo: "+item.videoUrl),"_blank","noopener");};
+        ixpViralSetStatus("Your MP4 video is ready","success");$("ixpViralHelp").textContent="Your finished MP4 with original background music is stored in Cloudinary. Download it or share the video link and caption.";
+      }else{
+        video.removeAttribute("src");video.style.display="none";placeholder.style.display="block";download.style.display="none";share.disabled=true;
+        const label=item.status==="rendering"?"Your video is being rendered and uploaded…":item.status==="failed"?"Today's video encountered an error. Refresh later or contact the administrator.":"Your personalised video is queued for automatic cloud generation.";
+        ixpViralSetStatus(item.status==="failed"?"Video generation failed":"Video generation in progress",item.status==="failed"?"error":"pending");$("ixpViralHelp").textContent=label;
+        placeholder.querySelector("div:nth-child(2)").textContent="Your personal video is being prepared automatically";
+      }
+    }catch(err){ixpViralSetStatus("Could not load video status","error");$("ixpViralHelp").textContent=err.message||"Please try again later.";}
+    finally{if(btn){btn.disabled=false;btn.textContent="↻ Refresh video status";}}
+  };
   $("ixpViralRefreshBtn").onclick=refresh;refresh();
+  if(root.dataset.polling!=="1"){root.dataset.polling="1";window.setInterval(()=>{if(document.visibilityState==="visible")refresh();},60000);}
 }
 function initViralMarketingAdmin(){
   const btn=$("ixpViralAdminGenerate");if(!btn||btn.dataset.wired)return;btn.dataset.wired="1";
-  btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Preparing campaigns…";const resultEl=$("ixpViralAdminResult"),status=$("ixpViralAdminStatus");if(resultEl)resultEl.textContent="Preparing today's campaign records securely…";
-    try{const result=await ixpViralApi("/admin/marketing/generate-daily",{});if(resultEl)resultEl.textContent=`Prepared ${result.processed||0} accepted representatives · ${result.ready||0} ready · ${result.failed||0} failed`;if(status){status.textContent="Daily campaigns prepared";status.className="status-chip approved";}}
+  btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Starting video generation…";const resultEl=$("ixpViralAdminResult"),status=$("ixpViralAdminStatus");if(resultEl)resultEl.textContent="Queuing personalised MP4 rendering for accepted representatives…";
+    try{const result=await ixpViralApi("/admin/marketing/generate-daily",{});if(resultEl)resultEl.textContent=`Started cloud video generation · ${result.processed||0} accepted representatives · ${result.queued||0} queued · ${result.ready||0} already ready`;if(status){status.textContent="Video generation started";status.className="status-chip approved";}}
     catch(err){if(resultEl)resultEl.textContent=err.message||"Could not prepare campaigns.";if(status){status.textContent="Action failed";status.className="status-chip rejected";}}
-    finally{btn.disabled=false;btn.textContent="Prepare today's campaigns";}
+    finally{btn.disabled=false;btn.textContent="Generate today's videos";}
   });
 }
 

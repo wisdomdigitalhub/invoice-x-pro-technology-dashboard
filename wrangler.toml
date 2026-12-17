@@ -2,3 +2,6 @@
 name = "invoice-x-pro-notifications"
 main = "workers/invoice-x-pro-notifications.js"
 compatibility_date = "2026-12-17"
+
+[triggers]
+crons = ["0 6 * * *"]

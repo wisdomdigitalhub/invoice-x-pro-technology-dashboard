@@ -13,3 +13,7 @@ See `GITHUB-UPDATE-GUIDE.md`. You can edit files from GitHub's website; Node.js,
 
 ## Important
 Do not overwrite Firebase configuration, secrets, Firestore rules, or the deployed Cloudflare Worker just to install Moments. The `OPTIONAL-REFERENCE` and `CLOUDFLARE-WORKER` folders are included for reference/backup, not as files to upload during the seasonal UI update.
+
+## Automated daily representative videos
+
+See `README-DAILY-VIDEOS.md` for the one-time GitHub Actions and Cloudflare secrets setup. The daily representative video renderer is in `scripts/render_daily_videos.py`, with its manual workflow in `.github/workflows/daily-video-render.yml`. It uses FFmpeg to create personalised MP4 videos with original generated music and uploads them to Cloudinary.
