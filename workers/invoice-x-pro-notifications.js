@@ -44,8 +44,12 @@ export default {
 
       if (url.pathname === "/marketing/rep/daily") {
         const profile = await getUserProfileRecord(env, svc, user.uid);
-        if (profile?.role !== "rep" || profile?.status !== "accepted") return respond({ error: "Accepted representative access is required" }, 403);
-        if (!profile.accountCode) return respond({ error: "Your representative referral code is not configured" }, 409);
+        const isAcceptedRep=profile?.role==="rep" && profile?.status==="accepted";
+        const teamMember=await firestoreGet(env,svc,`teamMembers/${user.uid}`);
+        const isActiveTeamMember=profile?.role==="teamMember" && profile?.teamStatus==="active" && teamMember?.data?.status==="active";
+        if (!isAcceptedRep && !isActiveTeamMember) return respond({ error: "Active representative or Website Team membership is required" }, 403);
+        if (isActiveTeamMember) profile.accountCode=String(teamMember.data.referralCode||teamMember.data.accountCode||"").trim().toUpperCase();
+        if (!profile.accountCode) return respond({ error: "Your personal referral code is not configured" }, 409);
         const campaign = await ensureRepDailyVideo(env, svc, user.uid, profile);
         return respond({ ok: true, campaign });
       }
@@ -269,15 +273,36 @@ async function firestoreSetRich(env, access, path, data) {
   const r=await fetch(`${dbBase(env)}/${path}`,{method:"PATCH",headers:{Authorization:`Bearer ${access}`,...JSON_HEADERS},body:JSON.stringify({fields})});
   if(!r.ok)throw new Error(`Firestore marketing write failed: ${r.status} ${await r.text()}`);
 }
-async function queryAcceptedReps(env, access) {
-  const query={structuredQuery:{from:[{collectionId:"users"}],where:{compositeFilter:{op:"AND",filters:[
-    {fieldFilter:{field:{fieldPath:"role"},op:"EQUAL",value:{stringValue:"rep"}}},
-    {fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"accepted"}}}
-  ]}},limit:500}};
-  const r=await fetch(`${dbBase(env)}:runQuery`,{method:"POST",headers:{Authorization:`Bearer ${access}`,...JSON_HEADERS},body:JSON.stringify(query)});
-  if(!r.ok)throw new Error(`Representative query failed: ${r.status} ${await r.text()}`);
-  const rows=await r.json();return rows.map(x=>x.document).filter(Boolean).map(d=>({uid:d.name.split("/").pop(),...firestoreDecode(d.fields||{})}));
+async function queryCollection(env, access, collectionId, fieldPath, value, limit=500) {
+  const structuredQuery={from:[{collectionId}],limit};
+  if(fieldPath) structuredQuery.where={fieldFilter:{field:{fieldPath},op:"EQUAL",value:firestoreEncode(value)}};
+  const r=await fetch(`${dbBase(env)}:runQuery`,{method:"POST",headers:{Authorization:`Bearer ${access}`,...JSON_HEADERS},body:JSON.stringify({structuredQuery})});
+  if(!r.ok) throw new Error(`${collectionId} query failed: ${r.status} ${await r.text()}`);
+  const rows=await r.json();
+  return rows.map(x=>x.document).filter(Boolean).map(d=>({uid:d.name.split("/").pop(),...firestoreDecode(d.fields||{})}));
 }
+async function queryEligiblePromoters(env, access) {
+  const [users, activeMembers]=await Promise.all([
+    queryCollection(env,access,"users","role","rep",500),
+    queryCollection(env,access,"teamMembers","status","active",500)
+  ]);
+  const eligible=new Map();
+  for(const profile of users) {
+    if(String(profile.status||"").toLowerCase()==="accepted" && profile.accountCode) {
+      eligible.set(profile.uid,{...profile,_marketingRole:"rep"});
+    }
+  }
+  for(const member of activeMembers) {
+    if(String(member.status||"").toLowerCase()!=="active") continue;
+    const profile=await getUserProfileRecord(env,access,member.uid);
+    if(profile?.role!=="teamMember" || String(profile.teamStatus||"").toLowerCase()!=="active") continue;
+    const code=String(member.referralCode||member.accountCode||"").trim().toUpperCase();
+    if(!code) continue;
+    eligible.set(member.uid,{...profile,accountCode:code,fullName:profile.fullName||member.fullName||profile.name||"Invoice X Pro Team Member",_marketingRole:"teamMember"});
+  }
+  return [...eligible.entries()].map(([uid,profile])=>({uid,...profile}));
+}
+
 function makeRepCampaign(uid,profile,date=new Date()) {
   const code=String(profile.accountCode||"").trim().toUpperCase();
   const link=IXP_MARKETING_BASE_URL+"?ref="+encodeURIComponent(code);
@@ -308,7 +333,7 @@ async function ensureRepDailyVideo(env,svc,uid,profile) {
   return renderRepCampaign(env,svc,uid,profile,dateKey,campaign);
 }
 async function generateDailyForAllReps(env,svc) {
-  const reps=await queryAcceptedReps(env,svc);let queued=0,ready=0,failed=0;
+  const reps=await queryEligiblePromoters(env,svc);let queued=0,ready=0,failed=0;
   const dateKey=ixpDateKey();
   for(let i=0;i<reps.length;i+=4) {
     const batch=await Promise.all(reps.slice(i,i+4).map(async rep=>{
@@ -422,11 +447,8 @@ async function getUserProfile(env, access, uid) {
     throw new Error("Firestore profile response was invalid");
   }
 
-  const f = d.fields || {};
-
-  return {
-    role: f.role?.stringValue || "client"
-  };
+  const f = firestoreDecode(d.fields || {});
+  return f;
 }
 async function findDevices(env, access, target) {
   if (target === "ADMIN_BROADCAST") return findDevicesByRole(env, access, "admin");
