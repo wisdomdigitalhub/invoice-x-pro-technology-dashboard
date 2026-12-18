@@ -1,0 +1,20 @@
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Temporary video files
+*.mp4
+*.wav
+*.tmp
+
+# Environment secrets
+.env
+.env.*
+!.env.example
