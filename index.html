@@ -11103,8 +11103,8 @@ function ixpTeamRenderMemberTab(tab){
   }
 
   if(tab==="videos"){
-    body.innerHTML='<div class="ixpt-card"><div class="ixpt-kicker">Your daily marketing studio</div><h2>Personalised promotional video</h2><p class="ixpt-sub">Your own Invoice X Pro video is created in the cloud with your active Team referral code, even when you are offline.</p><div id="ixptDailyVideoStatus" class="ixpt-pill">Checking today’s video…</div><div id="ixptDailyVideoPlayer" style="margin-top:14px"></div><div id="ixptDailyVideoCaption" class="ixpt-detail" style="white-space:pre-wrap;margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="ixpt-btn primary" id="ixptDailyVideoRefresh">Refresh video</button><a class="ixpt-btn" id="ixptDailyVideoDownload" style="display:none" target="_blank" rel="noopener" download>Download MP4</a><button class="ixpt-btn" id="ixptDailyVideoCopy" style="display:none">Copy caption</button></div></div>';
-    const status=ixpTeamEl("ixptDailyVideoStatus"),player=ixpTeamEl("ixptDailyVideoPlayer"),caption=ixpTeamEl("ixptDailyVideoCaption"),download=ixpTeamEl("ixptDailyVideoDownload"),copy=ixpTeamEl("ixptDailyVideoCopy"),refresh=ixpTeamEl("ixptDailyVideoRefresh");
+    body.innerHTML='<div class="ixpt-card"><div class="ixpt-kicker">Your daily marketing studio</div><h2>Personalised promotional video</h2><p class="ixpt-sub">Your own Invoice X Pro video is created in the cloud with your active Team referral code, even when you are offline.</p><div id="ixptDailyVideoStatus" class="ixpt-pill">Checking today’s video…</div><div id="ixptDailyVideoPlayer" style="margin-top:14px"></div><div id="ixptDailyVideoCaption" class="ixpt-detail" style="white-space:pre-wrap;margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="ixpt-btn primary" id="ixptDailyVideoRefresh">Refresh video</button><a class="ixpt-btn" id="ixptDailyVideoDownload" style="display:none" target="_blank" rel="noopener" download>Download MP4</a><button class="ixpt-btn" id="ixptDailyVideoShare" style="display:none">Share video</button><button class="ixpt-btn" id="ixptDailyVideoCopy" style="display:none">Copy caption</button></div></div>';
+    const status=ixpTeamEl("ixptDailyVideoStatus"),player=ixpTeamEl("ixptDailyVideoPlayer"),caption=ixpTeamEl("ixptDailyVideoCaption"),download=ixpTeamEl("ixptDailyVideoDownload"),share=ixpTeamEl("ixptDailyVideoShare"),copy=ixpTeamEl("ixptDailyVideoCopy"),refresh=ixpTeamEl("ixptDailyVideoRefresh");
     const load=async()=>{
       refresh.disabled=true;refresh.textContent="Checking…";status.textContent="Preparing your personal video…";
       try{
@@ -11113,11 +11113,19 @@ function ixpTeamRenderMemberTab(tab){
         if(item.status==="succeeded"&&item.videoUrl&&/^https:\/\//i.test(item.videoUrl)){
           player.innerHTML='<video controls playsinline preload="metadata" style="width:100%;max-width:360px;aspect-ratio:9/16;background:#071326;border-radius:16px"></video>';
           const video=player.querySelector("video");video.src=item.videoUrl;
-          download.href=item.videoUrl;download.style.display="inline-flex";
+          download.href=item.videoUrl;download.download=`Invoice-X-Pro-${item.referralCode||"Team"}-${item.campaignDate||new Date().toISOString().slice(0,10)}.mp4`;download.style.display="inline-flex";
+          share.style.display="inline-flex";
+          share.onclick=async()=>{
+            const shareText=(item.caption||"Discover Invoice X Pro.")+"\\n\\nWatch/download my personalised video: "+item.videoUrl;
+            if(navigator.share){
+              try{await navigator.share({title:"My Invoice X Pro promotional video",text:shareText,url:item.videoUrl});return;}catch(e){if(e&&e.name==="AbortError")return;}
+            }
+            window.open("https://wa.me/?text="+encodeURIComponent(shareText),"_blank","noopener");
+          };
           copy.style.display="inline-flex";status.textContent="Your personalised video is ready";
         }else{
           player.textContent=item.status==="failed"?"Video generation failed. Please contact the administrator.":"Your video is queued or rendering. Refresh in a little while.";
-          download.style.display="none";copy.style.display="none";status.textContent=item.status==="failed"?"Video unavailable":"Video is being prepared";
+          download.style.display="none";share.style.display="none";copy.style.display="none";status.textContent=item.status==="failed"?"Video unavailable":"Video is being prepared";
         }
       }catch(err){status.textContent=err.message||"Could not load your video.";}
       finally{refresh.disabled=false;refresh.textContent="Refresh video";}
