@@ -2746,8 +2746,8 @@ button{touch-action:manipulation}
       <p>Manage representatives and review client submissions.</p>
     </div>
     <section class="panel" id="ixpViralAdminPanel" style="border:1px solid #d8e2f0;background:linear-gradient(135deg,#f7faff,#fff);margin-bottom:18px;">
-      <div class="panel-head"><div><div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">Campaign operations</div><h3 style="margin:4px 0;">Viral Marketing Engine</h3><div class="hint">Automatically generate and publish each accepted representative’s personalised daily MP4 video.</div></div><span class="status-chip pending" id="ixpViralAdminStatus">Setup required</span></div>
-      <p class="hint" style="line-height:1.6;">Start cloud rendering for every accepted representative. FFmpeg creates each personalised 9:16 MP4 with original background music, referral details and a ready-to-share caption, then uploads it to Cloudinary.</p>
+      <div class="panel-head"><div><div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#1d5ca8;text-transform:uppercase;">Campaign operations</div><h3 style="margin:4px 0;">Viral Marketing Engine</h3><div class="hint">Automatically generate a personalised daily MP4 for every approved representative and active Website Team member.</div></div><span class="status-chip pending" id="ixpViralAdminStatus">Setup required</span></div>
+      <p class="hint" style="line-height:1.6;">Start cloud rendering for every approved representative and active Website Team member. FFmpeg creates each personalised 9:16 MP4 with original background music, referral details and a ready-to-share caption, then uploads it to Cloudinary.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn-primary" id="ixpViralAdminGenerate">Generate today's videos</button><span class="hint" id="ixpViralAdminResult">No campaign run yet.</span></div>
       <div class="hint" style="margin-top:10px;">Engine: GitHub Actions + FFmpeg · Cloudinary video hosting · Portrait 9:16 MP4 · Original generated soundtrack · Daily cloud schedule at 06:00 UTC.</div>
     </section>
@@ -5361,8 +5361,8 @@ function initViralMarketingForRep(uid, profile){
 }
 function initViralMarketingAdmin(){
   const btn=$("ixpViralAdminGenerate");if(!btn||btn.dataset.wired)return;btn.dataset.wired="1";
-  btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Starting video generation…";const resultEl=$("ixpViralAdminResult"),status=$("ixpViralAdminStatus");if(resultEl)resultEl.textContent="Queuing personalised MP4 rendering for accepted representatives…";
-    try{const result=await ixpViralApi("/admin/marketing/generate-daily",{});if(resultEl)resultEl.textContent=`Started cloud video generation · ${result.processed||0} accepted representatives · ${result.queued||0} queued · ${result.ready||0} already ready`;if(status){status.textContent="Video generation started";status.className="status-chip approved";}}
+  btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Starting video generation…";const resultEl=$("ixpViralAdminResult"),status=$("ixpViralAdminStatus");if(resultEl)resultEl.textContent="Queuing personalised MP4 rendering for approved representatives and active Team members…";
+    try{const result=await ixpViralApi("/admin/marketing/generate-daily",{});if(resultEl)resultEl.textContent=`Started cloud video generation · ${result.processed||0} people eligible (${result.acceptedRepresentatives||0} representatives + ${result.activeTeamMembers||0} active Team members) · ${result.queued||0} queued · ${result.ready||0} already ready`;if(status){status.textContent="Video generation started";status.className="status-chip approved";}}
     catch(err){if(resultEl)resultEl.textContent=err.message||"Could not prepare campaigns.";if(status){status.textContent="Action failed";status.className="status-chip rejected";}}
     finally{btn.disabled=false;btn.textContent="Generate today's videos";}
   });
@@ -11069,6 +11069,7 @@ function ixpTeamRenderMemberTab(tab){
     (isSales?'<button data-mtab="crm" class="'+(tab==="crm"?"active":"")+'">CRM leads</button>':'')+
     '<button data-mtab="leaderboard" class="'+(tab==="leaderboard"?"active":"")+'">Leaderboard</button>'+
     '<button data-mtab="recognition" class="'+(tab==="recognition"?"active":"")+'">My Recognition</button>'+
+    '<button data-mtab="videos" class="'+(tab==="videos"?"active":"")+'">Daily promo videos</button>'+
     '</div>';
   root.innerHTML=nav+'<div id="ixptMemberTabBody"><div class="ixpt-empty">Loading…</div></div>';
   root.querySelectorAll("[data-mtab]").forEach(b=>b.onclick=()=>ixpTeamRenderMemberTab(b.dataset.mtab));
@@ -11101,6 +11102,30 @@ function ixpTeamRenderMemberTab(tab){
     return;
   }
 
+  if(tab==="videos"){
+    body.innerHTML='<div class="ixpt-card"><div class="ixpt-kicker">Your daily marketing studio</div><h2>Personalised promotional video</h2><p class="ixpt-sub">Your own Invoice X Pro video is created in the cloud with your active Team referral code, even when you are offline.</p><div id="ixptDailyVideoStatus" class="ixpt-pill">Checking today’s video…</div><div id="ixptDailyVideoPlayer" style="margin-top:14px"></div><div id="ixptDailyVideoCaption" class="ixpt-detail" style="white-space:pre-wrap;margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="ixpt-btn primary" id="ixptDailyVideoRefresh">Refresh video</button><a class="ixpt-btn" id="ixptDailyVideoDownload" style="display:none" target="_blank" rel="noopener" download>Download MP4</a><button class="ixpt-btn" id="ixptDailyVideoCopy" style="display:none">Copy caption</button></div></div>';
+    const status=ixpTeamEl("ixptDailyVideoStatus"),player=ixpTeamEl("ixptDailyVideoPlayer"),caption=ixpTeamEl("ixptDailyVideoCaption"),download=ixpTeamEl("ixptDailyVideoDownload"),copy=ixpTeamEl("ixptDailyVideoCopy"),refresh=ixpTeamEl("ixptDailyVideoRefresh");
+    const load=async()=>{
+      refresh.disabled=true;refresh.textContent="Checking…";status.textContent="Preparing your personal video…";
+      try{
+        const result=await ixpViralApi("/marketing/rep/daily",{}),item=result.campaign||{};
+        caption.textContent=item.caption||"";
+        if(item.status==="succeeded"&&item.videoUrl&&/^https:\/\//i.test(item.videoUrl)){
+          player.innerHTML='<video controls playsinline preload="metadata" style="width:100%;max-width:360px;aspect-ratio:9/16;background:#071326;border-radius:16px"></video>';
+          const video=player.querySelector("video");video.src=item.videoUrl;
+          download.href=item.videoUrl;download.style.display="inline-flex";
+          copy.style.display="inline-flex";status.textContent="Your personalised video is ready";
+        }else{
+          player.textContent=item.status==="failed"?"Video generation failed. Please contact the administrator.":"Your video is queued or rendering. Refresh in a little while.";
+          download.style.display="none";copy.style.display="none";status.textContent=item.status==="failed"?"Video unavailable":"Video is being prepared";
+        }
+      }catch(err){status.textContent=err.message||"Could not load your video.";}
+      finally{refresh.disabled=false;refresh.textContent="Refresh video";}
+    };
+    refresh.onclick=load;copy.onclick=()=>navigator.clipboard?.writeText(caption.textContent).then(()=>toast("Caption copied.")).catch(()=>toast("Could not copy caption."));
+    load();
+    return;
+  }
   if(tab==="tasks"){
     getDocs(query(collection(db,"teamTasks"),where("memberUid","==",uid))).then(snap=>{
       const tasks=[];snap.forEach(d=>tasks.push({id:d.id,...d.data()}));

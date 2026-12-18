@@ -1,6 +1,6 @@
 # Invoice X Pro — Automated Daily Representative Videos
 
-This feature generates a separate 9:16 MP4 for every accepted representative, adds an original procedurally generated instrumental soundtrack, uploads the MP4 to Cloudinary, and saves the video URL and representative-specific referral details in `marketingVideos/{uid}_{YYYY-MM-DD}` in Firestore.
+This feature generates a separate 9:16 MP4 for every approved sales representative and every active Website Team member, adds an original procedurally generated instrumental soundtrack, uploads the MP4 to Cloudinary, and saves the video URL and person-specific referral details in `marketingVideos/{uid}_{YYYY-MM-DD}` in Firestore.
 
 ## One-time setup (browser only)
 
@@ -14,7 +14,7 @@ Open the repository on GitHub, then **Settings → Secrets and variables → Act
 - `CLOUDINARY_API_KEY` — from Cloudinary **Settings → API Keys**.
 - `CLOUDINARY_API_SECRET` — from the same Cloudinary API Keys page. Store it only as a GitHub Actions secret.
 
-The service account must have permission to read the `users` collection and write the `marketingVideos` collection in the Firebase project. The existing Cloud Datastore User role may be sufficient if it is assigned to this exact service account and project.
+The service account must have permission to read `users`, `teamMembers`, and `marketingVideos`,  It must also write the `marketingVideos` collection in the Firebase project. The existing Cloud Datastore User role may be sufficient if it is assigned to this exact service account and project.
 
 ### 2. Add the GitHub Actions dispatch token to Cloudflare
 
@@ -32,7 +32,7 @@ Upload/commit the included project files to the existing repository's `main` bra
 
 ### 4. Test a run
 
-In GitHub, open **Actions → Invoice X Pro Daily Representative Videos → Run workflow**. A successful run should show generated counts in the final step. Then sign in to Invoice X Pro as a representative and open the Viral Marketing Engine. Use **Refresh video status**; the MP4 should appear when its Firestore record has `status: succeeded` and a Cloudinary `videoUrl`.
+In GitHub, open **Actions → Invoice X Pro Daily Representative Videos → Run workflow**. A successful run should show generated counts in the final step. Then sign in as a sales representative and open the Viral Marketing Engine, or sign in as an activated Website Team member and open **Daily promo videos** in the Team workspace. Refresh the video status; the MP4 appears when its Firestore record has `status: succeeded` and a Cloudinary `videoUrl`.
 
 An administrator can also start the workflow from the app with **Generate today's videos**. The button reports that generation was queued; it does not claim the videos are ready until the GitHub workflow actually finishes.
 
@@ -43,4 +43,15 @@ An administrator can also start the workflow from the app with **Generate today'
 - Never expose the Cloudinary API secret, service-account JSON, or GitHub token in frontend code, GitHub commits, screenshots, or chat messages.
 - Cloudinary account plan limits and video storage/transform usage still apply. Check the Cloudinary usage page as the number and length of generated videos increase.
 - GitHub Actions free usage limits depend on whether the repository is public or private and on the account plan. The workflow can fail if its included minutes or other limits are exhausted.
-- The daily trigger is 06:00 UTC. It is not tied to representatives opening the app.
+- The daily trigger is 06:00 UTC (07:00 in Nigeria). It dispatches the GitHub Actions workflow; it does not depend on anyone opening the website. It is not tied to representatives or Team members opening the app.
+
+
+## Who receives a daily video
+
+- Sales representatives: `users/{uid}` must have `role: "rep"` and `status: "accepted"`.
+- Website Team members: `teamMembers/{uid}` must exist with `status: "active"`, and the linked `users/{uid}` profile must have `role: "teamMember"` and `teamStatus: "active"`.
+- Applicants who are pending, shortlisted, offered, or not yet activated are not included.
+- A UID is deduplicated so a person cannot receive two videos on the same day.
+- The Team Member workspace now includes a **Daily promo videos** tab to preview, download, and copy the caption for their own video.
+
+Each video includes the person's own name, referral code and referral link. The renderer creates a fresh daily graphic variation from a small set of coordinated premium palettes and uses an original upbeat instrumental soundtrack generated for the video. It is not licensed commercial music.
