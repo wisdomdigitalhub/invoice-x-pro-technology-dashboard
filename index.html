@@ -7416,6 +7416,32 @@ function initInvoiceGenerator(){
       return;
     }
     invSessionConsumed = true;
+    // Persist the generated invoice and customer in the owner's private records archive.
+    try {
+      const currency = $("invCurrency")?.value || "NGN";
+      const items = Array.from(document.querySelectorAll("#invItemRows .doc-item-row")).map(row => ({
+        description: row.querySelector(".inv-desc")?.value || "Item",
+        quantity: Number(row.querySelector(".inv-qty")?.value) || 0,
+        unitPrice: Number(row.querySelector(".inv-price")?.value) || 0,
+        lineTotal: (Number(row.querySelector(".inv-qty")?.value) || 0) * (Number(row.querySelector(".inv-price")?.value) || 0)
+      }));
+      const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
+      const discountPercent = Number($("invDiscount")?.value) || 0;
+      const vatPercent = Number($("invVat")?.value) || 0;
+      const discountAmount = subtotal * discountPercent / 100;
+      const vatAmount = (subtotal - discountAmount) * vatPercent / 100;
+      const total = subtotal - discountAmount + vatAmount;
+      await window.IXPRecords?.saveInvoice({
+        number: invNo, customerName: $("invClientName")?.value || "", customerAddress: $("invClientAddress")?.value || "",
+        businessName: currentUserDoc?.businessName || currentUserDoc?.fullName || "", currency, items,
+        subtotal, discountPercent, discountAmount, vatPercent, vatAmount, total, amountPaid: 0,
+        status: "Unpaid", issueDate: new Date().toISOString(), paymentTerms: $("invPaymentTerms")?.value || "Immediate",
+        documentTitle: "Invoice", savedFrom: "invoice-generator"
+      });
+    } catch (recordError) {
+      console.error("Invoice archive save failed:", recordError);
+      setFormMsg($("invGenerateMsg"), "Invoice generated, but could not be archived. Please check Records & History permissions.", "info");
+    }
     $("invGenerateBtn").classList.add("hidden");
     $("invDownloadPdfBtn").classList.remove("hidden");
     $("invDownloadPngBtn").classList.remove("hidden");
@@ -7549,6 +7575,22 @@ function initReceiptGenerator(){
     }
     rcpSessionConsumed = true;
     updateReceiptPreview();
+    // Persist receipt details and the associated customer in the owner's private archive.
+    try {
+      const currency = $("rcpCurrency")?.value || "NGN";
+      const amountTotal = Number($("rcpTotal")?.value) || 0;
+      const amountPaid = Number($("rcpPaid")?.value) || 0;
+      await window.IXPRecords?.saveReceipt({
+        number: $("rcpNoOut")?.textContent || "", customerName: $("rcpClientName")?.value || "Cash Customer",
+        customerAddress: $("rcpClientAddress")?.value || "", businessName: currentUserDoc?.businessName || currentUserDoc?.fullName || "",
+        description: $("rcpPackage")?.value || "Payment receipt", currency, total: amountTotal, amountPaid,
+        balance: amountTotal - amountPaid, status: amountTotal > 0 && amountPaid >= amountTotal ? "Paid" : "Partially paid",
+        paymentDate: new Date().toISOString(), savedFrom: "receipt-generator"
+      });
+    } catch (recordError) {
+      console.error("Receipt archive save failed:", recordError);
+      setFormMsg($("rcpGenerateMsg"), "Receipt generated, but could not be archived. Please check Records & History permissions.", "info");
+    }
     $("rcpDownloadPdfBtn").classList.remove("hidden");
     $("rcpDownloadPngBtn").classList.remove("hidden");
     $("rcpPrintBtn").classList.remove("hidden");
@@ -11951,5 +11993,6 @@ onAuthStateChanged(auth,async user=>{me=user;admin=false;profile=null;if(user){t
 </div>
 <div class="ixpm-modal" id="ixpmPlayerModal"><div class="ixpm-modalbox"><button class="ixpm-btn ixpm-close" id="ixpmPlayerClose" type="button">Close ✕</button><div id="ixpmPlayerContent" style="clear:both;padding-top:10px"></div></div></div>
 
+<script type="module" src="records-center.js"></script>
 </body>
 </html>
