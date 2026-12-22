@@ -259,8 +259,18 @@ def upload_cloudinary(path, public_id, date_key):
 
 def main():
     now=datetime.now(timezone.utc);date_key=now.strftime("%Y-%m-%d");camp=campaign_for_today(now)
-    token=auth(); reps=accepted_reps(token); generated=failed=already=0
-    print(f"Found {len(reps)} accepted representatives for {date_key}.")
+    token=auth()
+    accepted=accepted_reps(token)
+    team=active_team_members(token)
+    rep_count=len(accepted)
+    team_count=len(team)
+    # Merge both eligible populations by UID so each person receives one video.
+    combined={uid:profile for uid,profile in accepted}
+    for uid,profile in team:
+        combined[uid]=profile
+    reps=sorted(combined.items(),key=lambda item:(str(item[1].get("fullName","")).lower(),item[0]))
+    generated=failed=already=0
+    print(f"Found {len(reps)} eligible people: {rep_count} accepted representatives and {team_count} active team members (deduplicated).")
     for uid,profile in reps:
         code=str(profile.get("accountCode") or "").strip().upper()
         if not code:
