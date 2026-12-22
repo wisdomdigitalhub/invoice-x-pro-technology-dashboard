@@ -57,9 +57,20 @@ export default {
       if (url.pathname === "/admin/marketing/generate-daily") {
         const profile = await getUserProfile(env, svc, user.uid);
         if (profile?.role !== "admin") return respond({ error: "Administrator access required" }, 403);
-        const result = await generateDailyForAllReps(env, svc);
+
+        // Keep this Worker invocation small. The GitHub Actions runner performs
+        // the full Firestore scan, per-member lookups, video rendering and
+        // Cloudinary uploads outside Cloudflare's per-invocation subrequest cap.
         const dispatch = await dispatchDailyVideoWorkflow(env);
-        return respond({ ok: true, providerConfigured: true, rendering: "github-actions-ffmpeg-cloudinary", ...result, dispatched: true, workflow: dispatch });
+        return respond({
+          ok: true,
+          providerConfigured: true,
+          rendering: "github-actions-ffmpeg-cloudinary",
+          dispatched: true,
+          queued: true,
+          workflow: dispatch,
+          message: "Video generation has been queued. GitHub Actions will process all accepted representatives and active team members."
+        });
       }
 
       if (url.pathname === "/register-device") {
