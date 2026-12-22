@@ -39,6 +39,15 @@ jobs:
       - name: Verify FFmpeg
         run: ffmpeg -version
 
+      - name: Download licensed Mixkit soundtrack
+        run: |
+          mkdir -p assets/audio
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://assets.mixkit.co/music/1167/1167.mp3" \
+            --output assets/audio/close-up-mixkit.mp3
+          test -s assets/audio/close-up-mixkit.mp3
+          test "$(wc -c < assets/audio/close-up-mixkit.mp3)" -ge 100000
+
       - name: Generate daily representative videos
         env:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
