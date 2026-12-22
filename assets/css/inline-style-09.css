@@ -1,0 +1,36 @@
+/* Final mobile override: ensure phone layout wins over legacy table rules. */
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table {
+  width:100% !important; max-width:100% !important; overflow:visible !important;
+}
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table table {
+  display:block !important; width:100% !important; min-width:0 !important; max-width:100% !important;
+  table-layout:auto !important;
+}
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table colgroup,
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table thead { display:none !important; }
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table tbody {
+  display:grid !important; width:100% !important; min-width:0 !important;
+  grid-template-columns:minmax(0,1fr) !important; gap:12px !important;
+}
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table tbody tr {
+  display:grid !important; width:100% !important; min-width:0 !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important; box-sizing:border-box !important;
+}
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table tbody td {
+  display:block !important; width:auto !important; min-width:0 !important; max-width:100% !important;
+  white-space:normal !important; overflow-wrap:anywhere !important; word-break:normal !important;
+}
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table tbody td:before {
+  content:attr(data-label) !important; display:block !important; white-space:normal !important;
+}
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table tbody td.rep-actions-cell {
+  display:flex !important; flex-wrap:wrap !important; grid-column:1/-1 !important;
+}
+html.ixp-phone-layout .ixp-responsive-table-shell.ixp-representative-table tbody td.rep-actions-cell button {
+  flex:1 1 120px !important; min-width:0 !important; white-space:normal !important;
+}
+@media(max-width:800px) {
+  .ixp-responsive-table-shell { width:100% !important; max-width:100% !important; }
+  .ixp-responsive-table-shell:not(.ixp-representative-table) { overflow-x:auto !important; }
+  .ixp-responsive-table-shell:not(.ixp-representative-table) table { min-width:680px !important; }
+}

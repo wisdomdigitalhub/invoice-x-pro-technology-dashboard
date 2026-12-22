@@ -1,0 +1,56 @@
+.ixpc-nav{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:8px 0;font-weight:600}
+  .ixp-company-nav{background:transparent;border:0;color:rgba(15,26,46,.78);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px 0}
+  .ixp-company-nav:hover,.ixpc-nav:hover{color:var(--brass)}
+  #ixpCompanyCentre{position:fixed;inset:0;z-index:10050;background:rgba(7,13,24,.76);backdrop-filter:blur(8px);display:none;padding:clamp(8px,2vw,24px)}
+  #ixpCompanyCentre.ixpc-open{display:flex}
+  .ixpc-shell{width:min(1240px,100%);height:min(920px,100%);margin:auto;background:#f6f7fa;border-radius:22px;overflow:hidden;display:grid;grid-template-columns:270px minmax(0,1fr);box-shadow:0 28px 90px rgba(0,0,0,.35);color:#142137}
+  .ixpc-sidebar{background:#101a2e;color:#fff;padding:25px 18px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+  .ixpc-brand{font-size:19px;font-weight:850;letter-spacing:-.04em;margin:0 0 5px}
+  .ixpc-brand span{color:#d4af65}
+  .ixpc-tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c9d0dc;margin:0 0 24px}
+  .ixpc-navlist{display:grid;gap:5px}
+  .ixpc-nav{display:block;text-align:left;width:100%;padding:10px 12px;border-radius:10px;color:#dce3ed;font-size:13px}
+  .ixpc-nav[aria-current="page"]{background:rgba(212,175,101,.17);color:#f0cf88}
+  .ixpc-nav:hover{background:rgba(255,255,255,.08)}
+  .ixpc-side-note{font-size:11px;line-height:1.6;color:#aeb9c9;margin-top:auto;padding-top:24px}
+  .ixpc-main{min-width:0;min-height:0;display:flex;flex-direction:column}
+  .ixpc-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 24px;border-bottom:1px solid #e2e6ed;background:#fff}
+  .ixpc-topbar strong{font-size:13px;letter-spacing:.02em}
+  .ixpc-close{border:1px solid #dce1e8;background:#fff;color:#18253a;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}
+  .ixpc-content{padding:clamp(18px,3vw,38px);overflow:auto}
+  .ixpc-page{display:none;max-width:900px;margin:auto}
+  .ixpc-page.ixpc-active{display:block}
+  .ixpc-kicker{color:#9b783b;text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:.16em;margin:0 0 10px}
+  .ixpc-page h1{font-size:clamp(27px,4vw,42px);line-height:1.1;letter-spacing:-.04em;margin:0 0 14px;color:#101a2e}
+  .ixpc-page h2{font-size:20px;margin:27px 0 9px;color:#101a2e}
+  .ixpc-page h3{font-size:15px;margin:18px 0 6px;color:#101a2e}
+  .ixpc-page p,.ixpc-page li{font-size:14px;line-height:1.75;color:#526074}
+  .ixpc-page ul{padding-left:20px}
+  .ixpc-lead{font-size:16px!important;max-width:760px;color:#48566b!important}
+  .ixpc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:20px 0}
+  .ixpc-card{background:#fff;border:1px solid #e2e6ed;border-radius:15px;padding:18px}
+  .ixpc-card strong{display:block;color:#18253a;margin-bottom:7px}
+  .ixpc-card p{margin:0}
+  .ixpc-callout{background:#fff8e9;border:1px solid #ead7ad;border-radius:13px;padding:14px 16px;margin:18px 0;color:#624d27;font-size:13px;line-height:1.65}
+  .ixpc-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+  .ixpc-link{display:inline-flex;align-items:center;justify-content:center;padding:11px 15px;border-radius:10px;background:#101a2e;color:#fff;text-decoration:none;font-weight:750;font-size:13px}
+  .ixpc-link.gold{background:#d4af65;color:#1c1206}
+  .ixpc-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e6ed;border-radius:12px;overflow:hidden;font-size:13px}
+  .ixpc-table th,.ixpc-table td{padding:12px 13px;text-align:left;border-bottom:1px solid #edf0f4}
+  .ixpc-table th{background:#eef1f5;color:#26364d}
+  .ixpc-muted{font-size:12px!important;color:#788497!important}
+  @media(max-width:760px){
+    #ixpCompanyCentre{padding:0}
+    .ixpc-shell{height:100%;border-radius:0;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+    .ixpc-sidebar{padding:12px 13px 10px;overflow:visible}
+    .ixpc-brand{font-size:16px;margin:0}
+    .ixpc-tag{display:none}
+    .ixpc-navlist{display:flex;overflow-x:auto;gap:5px;padding-top:10px;scrollbar-width:thin}
+    .ixpc-nav{white-space:nowrap;width:auto;padding:8px 10px;font-size:11px}
+    .ixpc-side-note{display:none}
+    .ixpc-topbar{padding:11px 14px}
+    .ixpc-content{padding:20px 16px 32px}
+    .ixpc-grid{grid-template-columns:1fr}
+    .ixpc-table{font-size:11px}
+    .ixpc-table th,.ixpc-table td{padding:9px 7px}
+  }
