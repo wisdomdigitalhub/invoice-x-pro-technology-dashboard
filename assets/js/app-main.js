@@ -7,7 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc,
-  deleteDoc, deleteField, collection, query, where, serverTimestamp, onSnapshot, orderBy,
+  deleteDoc, collection, query, where, serverTimestamp, onSnapshot, orderBy,
   runTransaction, limit, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // NO FIREBASE STORAGE SDK: Video Studio stays local in IndexedDB. The public
@@ -786,7 +786,6 @@ function renderRepTable(reps){
         ${r.status === "accepted"
           ? `<button class="btn-sm reject" data-uid="${r.id}" data-action="hold">Hold</button>`
           : `<button class="btn-sm confirm" data-uid="${r.id}" data-action="accept">Accept</button>`}
-        <button class="btn-sm confirm" data-uid="${r.id}" data-action="commission">Commission: ${r.commissionRateOverride != null ? Number(r.commissionRateOverride)+"%" : "Global"}</button>
         <button class="btn-sm confirm" data-uid="${r.id}" data-action="pay">Pay commission</button>
         <button class="btn-sm reject" data-uid="${r.id}" data-action="delete">Delete</button>
       </td>`;
@@ -796,18 +795,6 @@ function renderRepTable(reps){
     btn.addEventListener("click", async ()=>{
       const uid = btn.dataset.uid;
       const action = btn.dataset.action;
-      if(action === "commission"){
-        const rep = window.__repsById?.[uid];
-        const current = rep?.commissionRateOverride;
-        const answer = prompt("Enter this representative's commission percentage (0–100). Leave blank to use the global rate.", current == null ? "" : String(current));
-        if(answer === null) return;
-        try{
-          if(answer.trim()==="") await updateDoc(doc(db,"users",uid),{commissionRateOverride:deleteField(),commissionRateUpdatedAt:serverTimestamp(),commissionRateUpdatedBy:currentUser?.uid||null});
-          else { const value=Number(answer); if(!Number.isFinite(value)||value<0||value>100) throw new Error("Enter a percentage from 0 to 100."); await updateDoc(doc(db,"users",uid),{commissionRateOverride:value,commissionRateUpdatedAt:serverTimestamp(),commissionRateUpdatedBy:currentUser?.uid||null}); }
-          toast("Representative commission setting updated.");
-        }catch(err){toast(err.message||"Could not update commission rate.");}
-        return;
-      }
       if(action === "pay"){ ixpAdminPayRep(window.__repsById?.[uid]); return; }
       if(action === "delete"){
         const rep = window.__repsById?.[uid];
@@ -1771,12 +1758,10 @@ let commissionRates = { percent: 10 };
 // ---------- Commission rate (admin-configurable percentage of package amount) ----------
 async function loadCommissionRates(){
   try{
-    const [snap, teamSnap] = await Promise.all([getDoc(doc(db, "settings", "commissionRates")), getDoc(doc(db, "teamSettings", "main"))]);
+    const snap = await getDoc(doc(db, "settings", "commissionRates"));
     if(snap.exists()) commissionRates = { percent: 10, ...snap.data() };
-    if(teamSnap.exists()) window.ixpTeamCommissionDefault = Number(teamSnap.data().commissionDefault ?? 10);
   }catch(err){ console.error(err); }
   const p = $("ratePercent"); if(p) p.value = commissionRates.percent;
-  const tp = $("teamRatePercent"); if(tp) tp.value = Number(window.ixpTeamCommissionDefault ?? 10);
 }
 
 $("commissionRatesForm")?.addEventListener("submit", async (e)=>{
@@ -1785,14 +1770,10 @@ $("commissionRatesForm")?.addEventListener("submit", async (e)=>{
   btn.disabled = true; btn.textContent = "Saving…";
   setFormMsg($("commissionRatesMsg"), "", "");
   try{
-    const repPercent = Number($("ratePercent").value);
-    const teamPercent = Number($("teamRatePercent")?.value ?? 10);
-    if(!Number.isFinite(repPercent) || repPercent < 0 || repPercent > 100 || !Number.isFinite(teamPercent) || teamPercent < 0 || teamPercent > 100) throw new Error("Enter commission rates between 0 and 100.");
-    const rates = { percent: repPercent, updatedAt: serverTimestamp(), updatedBy: currentUser?.uid || null };
-    await Promise.all([setDoc(doc(db, "settings", "commissionRates"), rates, {merge:true}), setDoc(doc(db, "teamSettings", "main"), { commissionDefault: teamPercent, commissionUpdatedAt: serverTimestamp(), commissionUpdatedBy: currentUser?.uid || null }, {merge:true})]);
-    commissionRates = { ...commissionRates, ...rates };
-    window.ixpTeamCommissionDefault = teamPercent;
-    setFormMsg($("commissionRatesMsg"), "Global commission rates saved. Individual overrides remain unchanged.", "success");
+    const rates = { percent: Number($("ratePercent").value) || 0 };
+    await setDoc(doc(db, "settings", "commissionRates"), rates);
+    commissionRates = rates;
+    setFormMsg($("commissionRatesMsg"), "Commission rate saved.", "success");
     toast("Commission rate updated.");
   }catch(err){
     setFormMsg($("commissionRatesMsg"), err.message || "Could not save rate.", "error");
@@ -1820,8 +1801,7 @@ async function approveClientAndCreditCommission(clientId){
     const repRef = doc(db, "users", client.repId);
     const repSnap = await tx.get(repRef);
     const repData = repSnap.exists() ? repSnap.data() : {};
-    const rate = Number(repData.commissionRateOverride ?? commissionRates.percent ?? 10);
-    const amount = Math.round((Number(client.packageAmount)||0) * (rate / 100));
+    const amount = Math.round((Number(client.packageAmount)||0) * ((commissionRates.percent||0) / 100));
     const newCommissions = (Number(repData.commissions)||0) + amount;
     const newWallet = (Number(repData.wallet)||0) + amount;
     tx.update(clientRef, { approvalStatus: "approved", commissionAmount: amount, updatedAt: serverTimestamp() });
@@ -1885,7 +1865,7 @@ async function creditReferralCommissionForPremium(paymentRequestId, clientUid, p
       return { credited: false, reason: "rep-not-found" };
     }
     const repData = repSnap.data();
-    const rate = Number(repData.commissionRateOverride ?? commissionRates.percent ?? 10);
+    const rate = Number.isFinite(Number(repData.commissionRateOverride)) && repData.commissionRateOverride !== null && repData.commissionRateOverride !== "" ? Number(repData.commissionRateOverride) : (Number(commissionRates.percent) || 0);
     const amount = Math.round((Number(premiumAmount) || 0) * rate / 100);
     const newCommissions = (Number(repData.commissions) || 0) + amount;
     const newWallet = (Number(repData.wallet) || 0) + amount;
@@ -1944,13 +1924,10 @@ async function creditTeamReferralForPremium(paymentRequestId, clientUid, premium
       return { credited: false, reason: "member-not-found-or-inactive" };
     }
     const memberData = memberSnap.data();
-    const teamSettingsSnap = await tx.get(doc(db, "teamSettings", "main"));
-    const teamGlobalRate = Number(teamSettingsSnap.exists() ? (teamSettingsSnap.data().commissionDefault ?? 10) : 10);
-    const hasIndividualRate = memberData.commissionRateOverride != null;
-    const rate = Number(hasIndividualRate ? memberData.commissionRateOverride : (memberData.commissionMode === "fixed" ? (memberData.commissionValue ?? teamGlobalRate) : teamGlobalRate));
-    const amount = hasIndividualRate || memberData.commissionMode !== "fixed"
-      ? Math.round((Number(premiumAmount) || 0) * rate / 100)
-      : rate;
+    const rate = Number.isFinite(Number(memberData.commissionRateOverride)) && memberData.commissionRateOverride !== null && memberData.commissionRateOverride !== "" ? Number(memberData.commissionRateOverride) : (Number(commissionRates.percent) || 0);
+    const amount = memberData.commissionMode === "fixed"
+      ? rate
+      : Math.round((Number(premiumAmount) || 0) * rate / 100);
     tx.set(referralRef, {
       memberUid,
       memberName: memberData.fullName || memberData.email || "the Team Member",
@@ -7209,7 +7186,7 @@ async function ixpTeamRenderEmailCentre(root){
 async function ixpTeamAdminTab(tab){const root=ixpTeamEl("ixptAdminTab");root.innerHTML='<div class="ixpt-empty">Loading…</div>';if(tab==="external"){await ixpTeamRenderExternal(root);return}if(tab==="email"){await ixpTeamRenderEmailCentre(root);return}try{const d=await ixpTeamFetchAll();if(tab==="overview"){const pending=d.teamPaymentProofs.filter(x=>x.status==="pending").length;root.innerHTML='<div class="ixpt-statgrid"><div class="ixpt-stat"><b>'+d.teamOpportunities.length+'</b><span>Opportunities</span></div><div class="ixpt-stat"><b>'+d.teamApplications.length+'</b><span>Applications</span></div><div class="ixpt-stat"><b>'+d.teamMembers.length+'</b><span>Team members</span></div><div class="ixpt-stat"><b>'+d.teamReferrals.length+'</b><span>Referrals</span></div><div class="ixpt-stat"><b>'+pending+'</b><span>Proofs pending</span></div><div class="ixpt-stat"><b>₦'+d.teamPayouts.reduce((s,x)=>s+Number(x.amount||0),0).toLocaleString()+'</b><span>Total recorded payouts</span></div></div><div class="ixpt-card"><h3>Quick actions</h3><div class="ixpt-actions"><button class="ixpt-btn alt" id="ixptCreateOpp">Create opportunity</button><button class="ixpt-btn ghost" id="ixptRefreshAdmin">Refresh</button></div></div>';ixpTeamEl("ixptCreateOpp").onclick=()=>ixpTeamOpportunityEditor();ixpTeamEl("ixptRefreshAdmin").onclick=()=>ixpTeamAdminTab("overview");return}
 if(tab==="opps"){root.innerHTML='<div class="ixpt-card"><div class="ixpt-top"><h3>Opportunities</h3><button class="ixpt-btn alt" id="ixptCreateOpp2">+ New opportunity</button></div><div class="ixpt-table-wrap"><table class="ixpt-table"><thead><tr><th>Opportunity</th><th>Status</th><th>Applicants</th><th>Slots</th><th>Commission</th><th>Link</th><th></th></tr></thead><tbody>'+d.teamOpportunities.map(o=>'<tr><td><b>'+ixpTeamEsc(o.title)+'</b><br><small>'+ixpTeamEsc(o.roleType||"")+'</small></td><td>'+ixpTeamEsc(ixpTeamOpportunityStatus(o))+'</td><td>'+Number(o.applicantCount||0)+'</td><td>'+ixpTeamEsc(o.maxSelected||"—")+'</td><td>'+ixpTeamEsc(o.commissionMode||"10%")+'</td><td><button class="ixpt-btn ghost" data-copy-o="'+ixpTeamEsc(o.slug)+'">Copy</button></td><td><button class="ixpt-btn primary" data-edit-o="'+o.id+'">Edit</button></td></tr>').join("")+'</tbody></table></div></div>';ixpTeamEl("ixptCreateOpp2").onclick=()=>ixpTeamOpportunityEditor();root.querySelectorAll("[data-copy-o]").forEach(b=>b.onclick=async()=>{await navigator.clipboard?.writeText(ixpTeamPublicUrl(b.dataset.copyO));ixpTeamToast("Link copied")});root.querySelectorAll("[data-edit-o]").forEach(b=>b.onclick=()=>ixpTeamOpportunityEditor(d.teamOpportunities.find(x=>x.id===b.dataset.editO)));return}
 if(tab==="apps"){root.innerHTML='<div class="ixpt-card"><h3>All applications</h3><div class="ixpt-table-wrap"><table class="ixpt-table"><thead><tr><th>Applicant</th><th>Opportunity</th><th>Status</th><th>Applied</th><th></th></tr></thead><tbody>'+d.teamApplications.map(a=>'<tr><td><b>'+ixpTeamEsc(a.profile?.fullName||a.applicantEmail)+'</b><br>'+ixpTeamEsc(a.profile?.phone||"")+'</td><td>'+ixpTeamEsc(a.opportunityTitle)+'</td><td>'+ixpTeamEsc(a.status)+'</td><td>'+ixpTeamDate(a.createdAt)+'</td><td><button class="ixpt-btn primary" data-app="'+a.id+'">Review</button></td></tr>').join("")+'</tbody></table></div></div>';root.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>ixpTeamReviewApplication(d.teamApplications.find(x=>x.id===b.dataset.app),d.teamOpportunities.find(o=>o.id===d.teamApplications.find(x=>x.id===b.dataset.app)?.opportunityId)));return}
-if(tab==="members"){root.innerHTML='<div class="ixpt-card"><div class="ixpt-top"><h3>Selected team members</h3><button class="ixpt-btn ghost" id="ixptSyncTeamCodes">Sync referral codes</button></div><div class="form-msg info" style="display:block;margin:8px 0">If members were selected before referral codes worked in business signup, click this once to fix their existing codes.</div><div class="ixpt-table-wrap"><table class="ixpt-table"><thead><tr><th>Name</th><th>Role</th><th>Referrals</th><th>Approved earnings</th><th>Status</th><th>Bank details</th><th></th></tr></thead><tbody>'+d.teamMembers.map(m=>{const rr=d.teamReferrals.filter(r=>r.memberUid===m.uid);const earn=rr.filter(r=>r.commissionStatus==="approved").reduce((s,r)=>s+Number(r.commissionAmount||0),0);return '<tr><td>'+ixpTeamEsc(m.fullName||m.email)+'</td><td>'+ixpTeamEsc(m.roleTitle)+'</td><td>'+rr.length+'</td><td>₦'+earn.toLocaleString()+'</td><td>'+ixpTeamEsc(m.status||"active")+'</td><td>'+(m.accountNumber?'<span class="ixpt-pill live">On file</span>':'<span class="ixpt-pill">Missing</span>')+'</td><td><button class="ixpt-btn alt" data-edit-member-commission="'+m.uid+'" style="padding:4px 10px;font-size:12px">Commission: '+(m.commissionRateOverride!=null?Number(m.commissionRateOverride)+'%':'Global')+'</button><button class="ixpt-btn ghost" data-view-bank="'+m.uid+'" style="padding:4px 10px;font-size:12px">View bank details</button></td></tr>'}).join("")+'</tbody></table></div></div>';
+if(tab==="members"){root.innerHTML='<div class="ixpt-card"><div class="ixpt-top"><h3>Selected team members</h3><button class="ixpt-btn ghost" id="ixptSyncTeamCodes">Sync referral codes</button></div><div class="form-msg info" style="display:block;margin:8px 0">If members were selected before referral codes worked in business signup, click this once to fix their existing codes.</div><div class="ixpt-table-wrap"><table class="ixpt-table"><thead><tr><th>Name</th><th>Role</th><th>Referrals</th><th>Approved earnings</th><th>Status</th><th>Bank details</th><th></th></tr></thead><tbody>'+d.teamMembers.map(m=>{const rr=d.teamReferrals.filter(r=>r.memberUid===m.uid);const earn=rr.filter(r=>r.commissionStatus==="approved").reduce((s,r)=>s+Number(r.commissionAmount||0),0);return '<tr><td>'+ixpTeamEsc(m.fullName||m.email)+'</td><td>'+ixpTeamEsc(m.roleTitle)+'</td><td>'+rr.length+'</td><td>₦'+earn.toLocaleString()+'</td><td>'+ixpTeamEsc(m.status||"active")+'</td><td>'+(m.accountNumber?'<span class="ixpt-pill live">On file</span>':'<span class="ixpt-pill">Missing</span>')+'</td><td><button class="ixpt-btn ghost" data-view-bank="'+m.uid+'" style="padding:4px 10px;font-size:12px">View bank details</button></td></tr>'}).join("")+'</tbody></table></div></div>';
   ixpTeamEl("ixptSyncTeamCodes").onclick=async()=>{
     const b=ixpTeamEl("ixptSyncTeamCodes");b.disabled=true;b.textContent="Syncing…";
     try{
@@ -7223,12 +7200,6 @@ if(tab==="members"){root.innerHTML='<div class="ixpt-card"><div class="ixpt-top"
     }catch(err){ ixpTeamToast(err.message||"Could not sync referral codes"); }
     b.disabled=false;b.textContent="Sync referral codes";
   };
-  root.querySelectorAll("[data-edit-member-commission]").forEach(btn=>btn.onclick=async()=>{
-    const member=d.teamMembers.find(x=>x.uid===btn.dataset.editMemberCommission); if(!member)return;
-    const answer=prompt("Enter this Team Member's commission percentage (0–100). Leave blank to use the global Team Member rate.",member.commissionRateOverride==null?"":String(member.commissionRateOverride));
-    if(answer===null)return;
-    try{ if(answer.trim()==="") await updateDoc(doc(db,"teamMembers",member.uid),{commissionRateOverride:deleteField(),commissionRateUpdatedAt:serverTimestamp(),commissionRateUpdatedBy:currentUser?.uid||null}); else {const value=Number(answer);if(!Number.isFinite(value)||value<0||value>100)throw new Error("Enter a percentage from 0 to 100.");await updateDoc(doc(db,"teamMembers",member.uid),{commissionRateOverride:value,commissionRateUpdatedAt:serverTimestamp(),commissionRateUpdatedBy:currentUser?.uid||null});} ixpTeamToast("Team Member commission updated."); await ixpTeamAdminTab("members");}catch(err){ixpTeamToast(err.message||"Could not update commission.");}
-  });
   root.querySelectorAll("[data-view-bank]").forEach(btn=>btn.onclick=()=>{
     const m=d.teamMembers.find(x=>x.uid===btn.dataset.viewBank);
     ixpTeamOpen("Bank details — "+(m.fullName||m.email),'<div class="ixpt-detail-list"><div class="ixpt-detail"><b>Bank name</b><br>'+ixpTeamEsc(m.bankName||"Not submitted yet")+'</div><div class="ixpt-detail"><b>Account name</b><br>'+ixpTeamEsc(m.accountName||"Not submitted yet")+'</div><div class="ixpt-detail"><b>Account number</b><br>'+ixpTeamEsc(m.accountNumber||"Not submitted yet")+'</div><div class="ixpt-detail"><b>Payout status</b><br>'+ixpTeamEsc(m.payoutStatus||"unpaid")+'</div></div>');
@@ -7433,7 +7404,20 @@ async function ixpTeamReviewTask(t,decision){
     ixpTeamToast("Task "+decision+".");ixpTeamClose();ixpTeamAdminTab("tasks");
   }catch(err){ixpTeamToast(err.message||"Could not review task")}
 }
-async function ixpTeamApproveProof(p){try{const ms=await getDocs(query(collection(db,"teamMembers"),where("uid","==",p.memberUid),limit(1)));const m=ms.empty?null:ms.docs[0].data();if(!m)throw new Error("Team member not found.");const amount=Number(p.amount||0),commission=m.commissionMode==="fixed"?Number(m.commissionValue||0):amount*(Number(m.commissionValue??10)/100);const ref=await addDoc(collection(db,"teamReferrals"),{memberUid:p.memberUid,memberName:p.memberName,clientEmail:p.clientEmail,clientName:p.clientName,amountPaid:amount,paidAmount:amount,plan:p.plan,paymentVerified:true,commissionAmount:Math.round(commission*100)/100,commissionStatus:"approved",status:"approved",proofId:p.id,paymentProofId:p.id,verifiedBy:currentUser.uid,approvedBy:currentUser.uid,verifiedAt:serverTimestamp(),approvedAt:serverTimestamp(),createdAt:serverTimestamp()});await updateDoc(doc(db,"teamPaymentProofs",p.id),{status:"approved",commissionAmount:commission,verifiedBy:currentUser.uid,verifiedAt:serverTimestamp(),referralId:ref.id});await addDoc(collection(db,"notifications"),{userId:p.memberUid,title:"Payment verified 🎉",body:"Your client payment of ₦"+amount.toLocaleString()+" was verified. Commission added: ₦"+commission.toLocaleString()+".",createdAt:serverTimestamp(),read:false,type:"team-commission-approved"});await ixpTeamUpdateLeaderboardStats(p.memberUid);ixpTeamToast("Payment approved and commission calculated.");ixpTeamClose();ixpTeamAdminTab("proofs")}catch(e){ixpTeamToast(e.message||"Could not approve payment")}}
+async function ixpTeamApproveProof(p){try{
+  const ms=await getDocs(query(collection(db,"teamMembers"),where("uid","==",p.memberUid),limit(1)));
+  const m=ms.empty?null:ms.docs[0].data();if(!m)throw new Error("Team member not found.");
+  const settingsSnap=await getDoc(doc(db,"settings","commissionRates"));
+  const globalRate=Number(settingsSnap.exists()?settingsSnap.data().percent:commissionRates.percent)||0;
+  const hasOverride=m.commissionRateOverride!==undefined&&m.commissionRateOverride!==null&&m.commissionRateOverride!=="";
+  const rate=hasOverride?Number(m.commissionRateOverride):globalRate;
+  const amount=Number(p.amount||0);
+  const commission=m.commissionMode==="fixed"?Number(m.commissionValue||0):amount*rate/100;
+  const ref=await addDoc(collection(db,"teamReferrals"),{memberUid:p.memberUid,memberName:p.memberName,clientEmail:p.clientEmail,clientName:p.clientName,amountPaid:amount,paidAmount:amount,plan:p.plan,paymentVerified:true,commissionAmount:Math.round(commission*100)/100,commissionRate:m.commissionMode==="fixed"?null:rate,commissionStatus:"approved",status:"approved",proofId:p.id,paymentProofId:p.id,verifiedBy:currentUser.uid,approvedBy:currentUser.uid,verifiedAt:serverTimestamp(),approvedAt:serverTimestamp(),createdAt:serverTimestamp()});
+  await updateDoc(doc(db,"teamPaymentProofs",p.id),{status:"approved",commissionAmount:commission,commissionRate:m.commissionMode==="fixed"?null:rate,verifiedBy:currentUser.uid,verifiedAt:serverTimestamp(),referralId:ref.id});
+  await addDoc(collection(db,"notifications"),{userId:p.memberUid,title:"Payment verified 🎉",body:"Your client payment of ₦"+amount.toLocaleString()+" was verified. Commission added: ₦"+commission.toLocaleString()+".",createdAt:serverTimestamp(),read:false,type:"team-commission-approved"});
+  await ixpTeamUpdateLeaderboardStats(p.memberUid);ixpTeamToast("Payment approved and commission calculated.");ixpTeamClose();ixpTeamAdminTab("proofs")
+ }catch(e){ixpTeamToast(e.message||"Could not approve payment")}}
 async function ixpTeamRejectProof(p){try{await updateDoc(doc(db,"teamPaymentProofs",p.id),{status:"rejected",verifiedBy:currentUser.uid,verifiedAt:serverTimestamp()});ixpTeamToast("Payment proof rejected.");ixpTeamClose();ixpTeamAdminTab("proofs")}catch(e){ixpTeamToast(e.message||"Could not reject proof")}}
 function ixpTeamShowPublic(slug=""){
   ixpTeamEl("landing")?.classList.add("hidden");ixpTeamEl("app-shell")?.classList.remove("active");
