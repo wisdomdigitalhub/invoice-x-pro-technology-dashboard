@@ -1,14 +1,16 @@
 
 // Invoice X Pro Technology — PWA + Firebase Push Service Worker
 
-const CACHE_VERSION = "30";
+const CACHE_VERSION = "31";
 const CACHE_NAME = `ixp-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./moments.css",
-  "./moments.js"
+  "./moments.js",
+  "./stamp-center.css",
+  "./stamp-center.js"
 ];
 
 const OFFLINE_HTML = `<!DOCTYPE html>
