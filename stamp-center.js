@@ -42,6 +42,8 @@ function createUI(){
  bindDesigner();bindPayments();bindToolbar();renderTemplates();
 }
 function openCentre(tab="dashboard"){if(!$("ixps-overlay"))createUI();$("ixps-overlay").classList.add("ixps-open");showTab(tab);refreshAll().catch(e=>notify(e.message||"Could not load Stamp Centre.","err"));}
+window.IXPOpenStampCentre=(tab="dashboard")=>openCentre(tab);
+window.IXPStampOpen=window.IXPOpenStampCentre;
 function closeCentre(){$("ixps-overlay")?.classList.remove("ixps-open");}
 function showTab(tab){document.querySelectorAll(".ixps-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll(".ixps-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===tab));hideMessage();if(tab==="stamps")renderStamps();if(tab==="history")renderHistory();if(tab==="admin"&&isAdmin)renderAdminPayments();if(tab==="golden")renderGoldenStatus();}
 function templateValues(type){const map={paid:["PAID","PAYMENT RECEIVED"],received:["RECEIVED","DOCUMENT RECEIVED"],approved:["APPROVED","AUTHORIZED"],rejected:["REJECTED","NOT APPROVED"],verified:["VERIFIED","RECORD CHECKED"],confidential:["CONFIDENTIAL","PRIVATE BUSINESS DOCUMENT"],original:["ORIGINAL DOCUMENT","ISSUED BY BUSINESS"],date:[new Date().toLocaleDateString(),"DATE RECEIVED"],authorized:["AUTHORIZED SIGNATURE","APPROVED BY BUSINESS"],custom:["OFFICIAL BUSINESS",""]};return map[type]||map.custom;}
