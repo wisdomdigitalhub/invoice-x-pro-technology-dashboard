@@ -6909,7 +6909,7 @@ function ixpTeamRenderMemberTab(tab){
 
   if(tab==="growth"){
     body.innerHTML='<div class="ixpt-empty">Opening your Team Member Growth Centre…</div>';
-    window.dispatchEvent(new CustomEvent("ixp-open-team-growth-centre",{detail:{uid,referralLink:member.referralLink||""}}));
+    window.dispatchEvent(new CustomEvent("ixp-open-team-growth-centre",{detail:{uid,referralLink:member.referralLink||"",roleTitle:member.roleTitle||"Team Member",category:member.category||"general",fullName:member.fullName||"Team Member"}}));
     return;
   }
 
