@@ -16,3 +16,7 @@
 #ixps-verify-page{position:fixed;inset:0;z-index:25000;background:#f4f7fb;overflow:auto;padding:24px;display:none}#ixps-verify-page.ixps-show{display:block}.ixps-verify-card{max-width:620px;margin:5vh auto;background:#fff;border:1px solid #dce4ee;border-radius:20px;padding:25px;box-shadow:0 18px 50px rgba(20,32,57,.12)}
 @media(max-width:760px){#ixps-launcher{right:10px;bottom:74px;padding:10px 13px;font-size:12px}.ixps-shell{max-height:96vh;border-radius:16px}.ixps-header{padding:14px 16px;border-radius:16px 16px 0 0}.ixps-header h2{font-size:16px}.ixps-body{padding:12px}.ixps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ixps-form{grid-template-columns:1fr}.ixps-field.full{grid-column:auto}.ixps-item{grid-template-columns:72px 1fr}.ixps-item img{width:72px;height:60px}.ixps-item .ixps-actions{grid-column:1/-1;margin-top:0}.ixps-doc-stamp{width:100px}}
 @media(max-width:420px){.ixps-grid{grid-template-columns:1fr}.ixps-price{font-size:28px}}
+
+/* Stamp overlays stay anchored inside the document preview and are captured by exports. */
+.doc-preview{position:relative!important;}
+.doc-preview .ixps-doc-stamp{position:absolute!important;z-index:20;pointer-events:auto;}
