@@ -1747,7 +1747,7 @@ button{touch-action:manipulation}
 </style>
 
   <link rel="stylesheet" href="./stamp-center.css">
-  <link rel="stylesheet" href="./rep-growth-centre.css?v=2">
+  <link rel="stylesheet" href="./rep-growth-centre.css?v=3">
 </head>
 <body>
 
@@ -11156,7 +11156,7 @@ function ixpTeamRenderMemberTab(tab){
 
   if(tab==="growth"){
     body.innerHTML='<div class="ixpt-empty">Opening your Team Member Growth Centre…</div>';
-    window.dispatchEvent(new CustomEvent("ixp-open-team-growth-centre",{detail:{uid,referralLink:member.referralLink||""}}));
+    window.dispatchEvent(new CustomEvent("ixp-open-team-growth-centre",{detail:{uid,referralLink:member.referralLink||"",roleTitle:member.roleTitle||"Team Member",category:member.category||"general",fullName:member.fullName||"Team Member"}}));
     return;
   }
 
@@ -12051,6 +12051,6 @@ onAuthStateChanged(auth,async user=>{me=user;admin=false;profile=null;if(user){t
 
 <script type="module" src="records-center.js"></script>
 <script type="module" src="stamp-center.js"></script>
-  <script type="module" src="./rep-growth-centre.js?v=2"></script>
+  <script type="module" src="./rep-growth-centre.js?v=3"></script>
 </body>
 </html>
