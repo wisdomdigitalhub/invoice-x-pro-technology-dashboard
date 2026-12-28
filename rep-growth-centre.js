@@ -4,7 +4,8 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 (() => {
   "use strict";
 
-  const STORE_PREFIX = "ixp-rep-growth-local-v1:";
+  const STORE_PREFIX = "ixp-rep-growth-local-v2:";
+  const LEGACY_STORE_PREFIX = "ixp-rep-growth-local-v1:";
   const lessons = [
     {
       title: "Welcome to Invoice X Pro",
@@ -130,15 +131,25 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
     return Number.isFinite(n) ? "₦" + n.toLocaleString("en-NG") : (value || "—");
   };
 
-  function readState(uid) {
+  function readState(uid, kind) {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORE_PREFIX + uid) || "{}");
+      const current = localStorage.getItem(STORE_PREFIX + uid);
+      const legacy = current ? null : localStorage.getItem(LEGACY_STORE_PREFIX + uid);
+      const parsed = JSON.parse(current || legacy || "{}");
+      const isNewAcademy = parsed.academyVersion === "phase4a";
       return {
-        completed: Array.isArray(parsed.completed) ? parsed.completed.filter(n => Number.isInteger(n) && n >= 0 && n < lessons.length) : [],
-        prospects: Array.isArray(parsed.prospects) ? parsed.prospects.slice(0, 200) : []
+        academyVersion: kind === "teamMember" ? "phase4a" : (parsed.academyVersion || "legacy"),
+        completed: kind === "teamMember" && !isNewAcademy ? [] : (Array.isArray(parsed.completed) ? parsed.completed.filter(n => Number.isInteger(n) && n >= 0 && n < lessons.length) : []),
+        prospects: Array.isArray(parsed.prospects) ? parsed.prospects.slice(0, 200) : [],
+        missionDate: typeof parsed.missionDate === "string" ? parsed.missionDate : "",
+        missionDone: Array.isArray(parsed.missionDone) ? parsed.missionDone.filter(Number.isInteger) : [],
+        examAttempts: kind === "teamMember" && !isNewAcademy ? 0 : (Number.isInteger(parsed.examAttempts) ? Math.max(0, Math.min(2, parsed.examAttempts)) : 0),
+        examPassed: kind === "teamMember" && !isNewAcademy ? false : parsed.examPassed === true,
+        retrainingRequired: kind === "teamMember" && !isNewAcademy ? false : parsed.retrainingRequired === true,
+        lastExamScore: kind === "teamMember" && !isNewAcademy ? 0 : (Number.isFinite(Number(parsed.lastExamScore)) ? Number(parsed.lastExamScore) : 0)
       };
     } catch {
-      return { completed: [], prospects: [] };
+      return { academyVersion: kind === "teamMember" ? "phase4a" : "legacy", completed: [], prospects: [], missionDate: "", missionDone: [], examAttempts: 0, examPassed: false, retrainingRequired: false, lastExamScore: 0 };
     }
   }
 
@@ -156,9 +167,83 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
     return (el?.textContent || "").trim();
   }
 
+  function buildRoleCurriculum(roleTitle, roleCategory, isSalesRole) {
+    const role = (roleTitle + " " + roleCategory).toLowerCase();
+    const common = [
+      {title:"Welcome to Invoice X Pro",time:"10–15 minutes",intro:"Understand the company, its mission and the standards expected of every team member.",points:["Understand the purpose of Invoice X Pro Technology.","Know the difference between your assigned role and other company roles.","Use official company information and approved communication channels.","Never promise unapproved features, earnings, discounts or results."],task:"Give a short introduction to Invoice X Pro and explain your assigned role."},
+      {title:"Know your role and boundaries",time:"15–20 minutes",intro:"Learn what you are responsible for, what you may do and when to ask for approval.",points:["Follow your assigned responsibilities and supervisor instructions.","Do not use another person's account or credentials.","Do not make commitments outside your authority.","Escalate unclear or restricted requests to the authorised person."],task:"Write three responsibilities in your role and two matters you must escalate."}
+    ];
+    let specialist;
+    if (/support|customer care|service/.test(role)) specialist = [
+      {title:"Product knowledge for customer support",time:"15–20 minutes",intro:"Learn how to guide customers using verified product information.",points:["Listen to the customer's description before suggesting a solution.","Ask clear questions and repeat the issue to confirm understanding.","Use only verified product instructions.","Escalate technical issues you cannot resolve."],task:"Write a clear response to a customer who cannot find a saved receipt."},
+      {title:"Professional communication and active listening",time:"15 minutes",intro:"Build trust through calm, clear and respectful communication.",points:["Acknowledge the customer's concern.","Avoid blame, arguments or defensive language.","Explain the next step and realistic expectations.","Keep communication concise and courteous."],task:"Practise a three-sentence response to a frustrated customer."},
+      {title:"Complaint handling and escalation",time:"15–20 minutes",intro:"Resolve what is within your authority and escalate the rest.",points:["Stay calm and gather only necessary details.","Never request passwords, PINs or full payment credentials.","Do not claim an issue is fixed until verified.","Record and escalate unresolved matters through approved channels."],task:"Prepare an escalation note that explains a problem without exposing sensitive data."},
+      {title:"Privacy, accuracy and service quality",time:"15 minutes",intro:"Protect customer information and maintain reliable support standards.",points:["Share customer information only with authorised people.","Verify details before giving instructions.","Do not store private customer records in personal notes.","Use respectful language and close conversations clearly."],task:"List five details you should never ask a customer to send in chat."},
+      {title:"Support readiness simulation",time:"20 minutes",intro:"Apply your learning to realistic support situations.",points:["Identify the customer's actual need.","Choose a safe and accurate response.","Explain what happens next.","Escalate issues outside your access or knowledge."],task:"Complete the support scenarios in the Practice Studio and explain your decisions."}
+    ];
+    else if (/market|content|social/.test(role)) specialist = [
+      {title:"Product knowledge and brand voice",time:"15–20 minutes",intro:"Understand what the product does and how to describe it accurately.",points:["Learn the verified product purpose and features.","Use approved brand names, visuals and descriptions.","Avoid exaggerated claims and guaranteed results.","Check current package information before publishing."],task:"Write a short, accurate product description for a business audience."},
+      {title:"Audience and campaign planning",time:"15 minutes",intro:"Create useful content for the right audience.",points:["Identify the audience and its business needs.","Choose one clear campaign objective.","Select an appropriate channel and format.","Use helpful, honest calls to action."],task:"Create a simple campaign idea for one business category."},
+      {title:"Content creation and visual standards",time:"15–20 minutes",intro:"Prepare clear, consistent and professional marketing materials.",points:["Use approved logos and current product details.","Keep text readable on mobile screens.","Use authentic images and properly licensed assets.","Proofread links, prices and contact information."],task:"Prepare a checklist for reviewing a promotional post before publishing."},
+      {title:"Campaign ethics and performance",time:"15 minutes",intro:"Promote responsibly and learn from campaign results.",points:["Do not spam or mislead audiences.","Respect copyright and privacy.","Do not publish unapproved offers.","Report performance honestly without inventing results."],task:"Identify three ways to improve a campaign without misleading customers."},
+      {title:"Marketing readiness challenge",time:"20 minutes",intro:"Present a campaign that follows company and brand standards.",points:["Explain the campaign objective.","Identify the intended audience.","Show the message and call to action.","Check accuracy, permissions and brand consistency."],task:"Complete the marketing scenarios in the Practice Studio."}
+    ];
+    else if (/admin|operation|operations|coordinator|office/.test(role)) specialist = [
+      {title:"Company processes and workflow",time:"15–20 minutes",intro:"Understand how your work fits into the company's operations.",points:["Follow documented procedures and approved workflows.","Use only the access granted to your account.","Keep task records clear and accurate.","Ask for approval before changing official records or processes."],task:"Describe the correct steps for receiving and escalating an incomplete task."},
+      {title:"Documentation and record accuracy",time:"15 minutes",intro:"Maintain reliable records and communicate status clearly.",points:["Enter accurate information from verified sources.","Do not alter records to hide errors.","Keep internal information within authorised systems.","Report discrepancies promptly."],task:"Create a sample task update with status, action taken and next step."},
+      {title:"Internal communication and coordination",time:"15 minutes",intro:"Work effectively with colleagues and supervisors.",points:["Use clear subject lines and concise updates.","Confirm ownership and deadlines.","Escalate blockers early.","Do not disclose confidential information in public channels."],task:"Write a concise handover note for an unfinished task."},
+      {title:"Privacy, access and accountability",time:"15 minutes",intro:"Protect company information and respect access boundaries.",points:["Never share passwords or verification codes.","Use approved devices and channels where required.","Do not download or forward restricted records without permission.","Keep an audit-friendly record of work performed."],task:"List the steps you would take if you sent information to the wrong recipient."},
+      {title:"Operations readiness challenge",time:"20 minutes",intro:"Demonstrate sound judgement in common operational situations.",points:["Prioritise accurately.","Check information before acting.","Respect approval requirements.","Escalate exceptions instead of improvising."],task:"Complete the operations scenarios in the Practice Studio."}
+    ];
+    else if (isSalesRole) specialist = [
+      {title:"Product knowledge and packages",time:"15–20 minutes",intro:"Understand the product before explaining it to a potential customer.",points:["Understand invoices, receipts and business documentation.","Use the official website for current features and package prices.","Explain benefits in relation to a business need.","Never invent discounts, features or guaranteed results."],task:"Choose a business type and describe three verified ways the product may help it."},
+      {title:"Approaching business owners",time:"15–20 minutes",intro:"Start conversations respectfully and discover the business owner's needs.",points:["Introduce yourself briefly and politely.","Ask permission before demonstrating the product.","Ask open questions and listen carefully.","Respect a person's decision not to continue."],task:"Practise a 30-second introduction to a business owner."},
+      {title:"Demonstrations and objection handling",time:"15–20 minutes",intro:"Explain relevant product value and respond honestly to concerns.",points:["Demonstrate only verified features.","Connect features to the customer's stated needs.","Acknowledge price or trust concerns without pressure.","Refer questions you cannot verify to the authorised team."],task:"Practise responding to a customer who says the product is too expensive."},
+      {title:"Follow-up, referrals and ethical selling",time:"15 minutes",intro:"Manage follow-ups responsibly and use only approved referral information.",points:["Follow up only at an agreed or appropriate time.","Use the referral link shown in your official dashboard if your role includes referrals.","Never create fake accounts or manipulate attribution.","Do not claim a sale until payment is officially confirmed."],task:"Write a polite follow-up message and identify when you should stop contacting a prospect."},
+      {title:"Sales readiness challenge",time:"20 minutes",intro:"Demonstrate professional judgement through realistic sales situations.",points:["Discover needs before presenting.","Use verified product information.","Handle objections respectfully.","Agree on a clear, pressure-free next step."],task:"Complete the sales scenarios in the Practice Studio."}
+    ];
+    else specialist = [
+      {title:"Understand the product and company workflow",time:"15–20 minutes",intro:"Learn the core product purpose and how your work supports customers and colleagues.",points:["Understand the platform's verified purpose.","Know the internal teams and escalation paths relevant to your work.","Use official information when answering questions.","Do not make commitments outside your authority."],task:"Explain how your role contributes to a reliable customer experience."},
+      {title:"Communication and task delivery",time:"15 minutes",intro:"Communicate clearly, manage expectations and complete assigned work.",points:["Confirm the task and expected outcome.","Ask questions when instructions are unclear.","Provide timely, factual updates.","Raise blockers rather than silently missing deadlines."],task:"Write a concise update about a task that is delayed and explain the next step."},
+      {title:"Problem solving and teamwork",time:"15–20 minutes",intro:"Handle routine issues and work constructively with other teams.",points:["Understand the issue before proposing a solution.","Use approved procedures.","Respect colleagues and customers.","Escalate high-risk or unfamiliar issues."],task:"Describe how you would hand over an issue to the correct team."},
+      {title:"Professional standards and privacy",time:"15 minutes",intro:"Protect information and represent the company responsibly.",points:["Keep confidential information private.","Never share login credentials or verification codes.","Use approved materials and channels.","Be honest about progress and mistakes."],task:"Write a short checklist for protecting company information."},
+      {title:"Role readiness challenge",time:"20 minutes",intro:"Apply your role knowledge to realistic work situations.",points:["Follow your assigned responsibilities.","Communicate accurately.","Protect customer and company information.","Escalate matters outside your authority."],task:"Complete the role-specific scenarios in the Practice Studio."}
+    ];
+    return [...common, ...specialist];
+  }
+
+  function buildRoleMissions(roleTitle, roleCategory, isSalesRole) {
+    const role = (roleTitle + " " + roleCategory).toLowerCase();
+    if (/support|customer care|service/.test(role)) return [
+      {title:"Practise active listening",detail:"Read a sample customer concern and write a response that acknowledges the issue before suggesting a next step."},
+      {title:"Verify before advising",detail:"Find one product question you must verify from official information instead of guessing."},
+      {title:"Prepare a safe escalation",detail:"Write a short, privacy-safe handover note for an issue outside your authority."}
+    ];
+    if (/market|content|social/.test(role)) return [
+      {title:"Study the brand",detail:"Review the approved brand presentation and identify three consistency rules."},
+      {title:"Create a campaign concept",detail:"Prepare a short campaign idea for a clearly defined business audience."},
+      {title:"Run a quality check",detail:"Check a sample post for accuracy, readability, approved claims and working links."}
+    ];
+    if (/admin|operation|operations|coordinator|office/.test(role)) return [
+      {title:"Review a workflow",detail:"Describe the approved steps for receiving, processing and escalating a task."},
+      {title:"Prepare a status update",detail:"Write a concise update with completed work, current status and next action."},
+      {title:"Check information safety",detail:"Identify information that must only be handled in authorised company systems."}
+    ];
+    if (isSalesRole) return [
+      {title:"Practise your introduction",detail:"Prepare a respectful 30-second introduction to Invoice X Pro without making unverified promises."},
+      {title:"Discover a business need",detail:"Choose a business type and write two useful questions that help you understand its invoicing process."},
+      {title:"Handle an objection",detail:"Practise responding to a customer who is unsure about price, without pressure or an unapproved discount."}
+    ];
+    return [
+      {title:"Understand your priorities",detail:"Write the three most important outcomes expected from your assigned role."},
+      {title:"Practise clear communication",detail:"Prepare a concise update for a colleague or supervisor."},
+      {title:"Review professional standards",detail:"Identify one privacy risk and one situation that should be escalated."}
+    ];
+  }
+
   function render(root, uid, options = {}) {
     if (root.querySelector("#ixpRepGrowthCentre")) return;
-    const state = readState(uid);
+    const state = readState(uid, options.kind);
     const host = document.createElement("section");
     host.id = "ixpRepGrowthCentre";
     host.className = "ixprg-wrap";
@@ -174,6 +259,12 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
       {title:"Clear follow-up update",body:"Hello [Name]. I am following up on [matter]. The current update is [verified update]. Please let me know if there is anything else you need from me within my assigned role."},
       {title:"Professional closing",body:"Thank you for contacting Invoice X Pro Technology. I appreciate your time. If you need further assistance, please use the official support channel or contact the appropriate team."}
     ];
+    const activeLessons = isTeamMember ? buildRoleCurriculum(roleTitle, roleCategory, isSalesRole) : lessons;
+    const dailyMissions = buildRoleMissions(roleTitle, roleCategory, isSalesRole);
+    if (!Array.isArray(state.missionDone)) state.missionDone = [];
+    const localToday = new Date();
+    const todayKey = `${localToday.getFullYear()}-${String(localToday.getMonth()+1).padStart(2,"0")}-${String(localToday.getDate()).padStart(2,"0")}`;
+    if (state.missionDate !== todayKey) { state.missionDate = todayKey; state.missionDone = []; }
     host.innerHTML = `
       <div class="ixprg-hero">
         <div class="ixprg-kicker">Invoice X Pro · ${isTeamMember ? "Team Member Academy" : "Representative development"}</div>
@@ -202,6 +293,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
         <button type="button" data-ixprg-tab="prospects">Prospect planner</button>
         <button type="button" data-ixprg-tab="referral">My referral link</button>
         <button type="button" data-ixprg-tab="practice">▶ Practice Studio</button>
+        ${isTeamMember ? '<button type="button" data-ixprg-tab="missions">Daily missions</button><button type="button" data-ixprg-tab="assessment">Final assessment</button><button type="button" data-ixprg-tab="certificate">Graduation</button>' : ''}
       </nav>
       <div class="ixprg-content" id="ixprgContent"></div>
     `;
@@ -239,43 +331,114 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 
     function academy() {
       const done = state.completed.length;
+      const retraining = isTeamMember && state.retrainingRequired && !state.examPassed;
       content.innerHTML = `
-        <div class="ixprg-section-head">
-          <div><h3>Seven-day learning pathway</h3><p>Work through the lessons in order. You can revisit any lesson.</p></div>
-          <div class="ixprg-count">${done} / 7 completed</div>
-        </div>
+        <div class="ixprg-academy-banner"><div><span class="ixprg-label">YOUR 7-DAY PROFESSIONAL JOURNEY</span><h3>${retraining ? "Your retraining pathway" : "Become confident in your role"}</h3><p>${retraining ? "Your first assessment was unsuccessful. Review and complete all seven learning days again before your second attempt." : "Learn the company, master your assigned role and practise before taking the final assessment."}</p></div><div class="ixprg-academy-emblem">✦</div></div>
+        <div class="ixprg-section-head"><div><h3>Seven-day learning pathway</h3><p>Complete each day in order. The next day unlocks after the previous day is completed.</p></div><div class="ixprg-count">${done} / 7 completed</div></div>
         <div class="ixprg-progress"><i style="width:${done / 7 * 100}%"></i></div>
-        <div class="ixprg-role-brief"><span>YOUR ROLE BRIEFING</span><strong>${esc(roleTitle)}</strong><p>Learn the responsibilities assigned to this role. Work within your permissions, follow the instructions from your team lead and ask for clarification whenever a task is unclear. ${isSalesRole ? "For client-facing work, listen first, ask respectful questions and explain only verified product information." : "For customer or colleague interactions, communicate clearly, protect information and refer requests outside your role to the authorised person."}</p></div>
-        <div class="ixprg-notice" id="ixprgStorageNotice">Progress is stored locally on this device only. It is not an official training or activation record.</div>
+        <div class="ixprg-role-brief"><span>YOUR ROLE BRIEFING</span><strong>${esc(roleTitle)}</strong><p>${isSalesRole ? "For client-facing work, listen first, ask respectful questions and explain only verified product information." : "For your assigned work, communicate clearly, protect information, follow approved procedures and refer requests outside your role to the authorised person."}</p></div>
+        <div class="ixprg-notice" id="ixprgStorageNotice"><strong>Preview mode:</strong> this device stores learning progress locally. It is not yet an official company training record and does not activate your account.</div>
         <div class="ixprg-lesson-list">
-          ${lessons.map((lesson, i) => `
-            <article class="ixprg-lesson ${state.completed.includes(i) ? "is-done" : ""}">
-              <div class="ixprg-lesson-top">
-                <span class="ixprg-day">DAY ${i + 1}</span>
-                <span class="ixprg-time">${esc(lesson.time)}</span>
-              </div>
-              <h4>${esc(lesson.title)}</h4>
-              <p>${esc(lesson.intro)}</p>
-              <details>
-                <summary>Open lesson and activity</summary>
+          ${activeLessons.map((lesson, i) => {
+            const unlocked = i === 0 || state.completed.includes(i-1);
+            const complete = state.completed.includes(i);
+            return `<article class="ixprg-lesson ${complete ? "is-done" : ""} ${!unlocked ? "is-locked" : ""}">
+              <div class="ixprg-lesson-top"><span class="ixprg-day">DAY ${i + 1}</span><span class="ixprg-time">${esc(lesson.time)}</span></div>
+              <h4>${esc(lesson.title)}</h4><p>${esc(lesson.intro)}</p>
+              <details ${unlocked && !complete ? "open" : ""} ${!unlocked ? "class=ixprg-locked-details" : ""}>
+                <summary>${unlocked ? (complete ? "Review completed lesson" : "Start this learning session →") : "🔒 Complete the previous day to unlock"}</summary>
                 <ul>${lesson.points.map(point => `<li>${esc(point)}</li>`).join("")}</ul>
-                <div class="ixprg-task"><strong>Practice activity</strong><p>${esc(lesson.task)}</p></div>
-                <label class="ixprg-check"><input type="checkbox" data-ixprg-complete="${i}" ${state.completed.includes(i) ? "checked" : ""}> Mark this lesson complete on this device</label>
+                <div class="ixprg-task"><strong>Practical activity</strong><p>${esc(lesson.task)}</p></div>
+                <label class="ixprg-check"><input type="checkbox" data-ixprg-complete="${i}" ${complete ? "checked" : ""} ${!unlocked || state.examPassed ? "disabled" : ""}> I have completed this lesson and its activity</label>
               </details>
-            </article>
-          `).join("")}
+            </article>`;
+          }).join("")}
         </div>
+        <div class="ixprg-next-step"><strong>${done === 7 ? "All seven learning days completed" : "Your next step"}</strong><p>${done === 7 ? "Continue to the Practice Studio, complete the required practice and prepare for your final assessment." : `Complete Day ${Math.min(7, done + 1)} to continue your learning journey.`}</p><button type="button" class="ixprg-button" id="ixprgGoPractice">Go to Practice Studio →</button></div>
       `;
       content.querySelectorAll("[data-ixprg-complete]").forEach(input => {
         input.addEventListener("change", () => {
           const index = Number(input.dataset.ixprgComplete);
           const set = new Set(state.completed);
-          if (input.checked) set.add(index); else set.delete(index);
+          if (input.checked) set.add(index); else {
+            set.delete(index);
+            [...set].filter(n => n > index).forEach(n => set.delete(n));
+          }
           state.completed = [...set].sort((a,b) => a-b);
-          academy();
-          save();
+          academy(); save();
         });
       });
+      content.querySelector("#ixprgGoPractice")?.addEventListener("click", () => showTab("practice"));
+    }
+
+    function missions() {
+      const done = state.missionDone.length;
+      content.innerHTML = `<div class="ixprg-section-head"><div><span class="ixprg-label">ROLE-BASED DAILY PLAN</span><h3>Your daily missions</h3><p>Today's practice tasks are selected for your assigned role: <strong>${esc(roleTitle)}</strong>.</p></div><span class="ixprg-count">${done} / ${dailyMissions.length} complete</span></div>
+        <div class="ixprg-progress"><i style="width:${done/dailyMissions.length*100}%"></i></div>
+        <div class="ixprg-notice">These are learning missions, not permission to contact real customers or change company records. Follow your assigned duties and supervisor instructions.</div>
+        <div class="ixprg-mission-grid">${dailyMissions.map((m,i)=>`<article class="ixprg-mission-card ${state.missionDone.includes(i)?"is-complete":""}"><span class="ixprg-mission-number">MISSION 0${i+1}</span><h4>${esc(m.title)}</h4><p>${esc(m.detail)}</p><label class="ixprg-check"><input type="checkbox" data-ixprg-mission="${i}" ${state.missionDone.includes(i)?"checked":""}> Mark practice complete on this device</label></article>`).join("")}</div>`;
+      content.querySelectorAll("[data-ixprg-mission]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.dataset.ixprgMission);const set=new Set(state.missionDone);if(input.checked)set.add(n);else set.delete(n);state.missionDone=[...set].sort((a,b)=>a-b);save();missions();}));
+    }
+
+    const examQuestions = isSalesRole ? [
+      {q:"A business owner is busy. What is the best opening?",a:["Demand a few minutes.","Introduce yourself briefly and ask if this is a suitable time.","Start listing package prices."],c:1,e:"Respect their time and ask permission before continuing."},
+      {q:"A prospect asks whether a feature exists, but you are unsure.",a:["Guess confidently.","Promise it will be added.","Check official information before answering."],c:2,e:"Only provide verified product information."},
+      {q:"A customer says the current package is too expensive.",a:["Offer an unapproved discount.","Acknowledge the concern and share official package information.","Pressure them to pay immediately."],c:1,e:"Never invent discounts or pressure a customer."},
+      {q:"What should you do before a product demonstration?",a:["Ask permission and understand the customer's need.","Collect their password.","Promise a guaranteed result."],c:0,e:"Ask permission and tailor the demonstration to a real need."},
+      {q:"A prospect says they are not interested.",a:["Keep messaging repeatedly.","Threaten to stop supporting them.","Thank them and respect their decision."],c:2,e:"Respect boundaries and avoid unwanted contact."},
+      {q:"When may you say a customer has subscribed?",a:["When they say they may pay.","Only when payment is confirmed in the official system.","When you send the payment link."],c:1,e:"Use the official system as the source of truth."},
+      {q:"Which referral link should you share?",a:["Any link you create.","Another member's link.","Only the link assigned to your account, if referrals are part of your role."],c:2,e:"Never manipulate referral attribution."},
+      {q:"A customer sends a password in chat. What should you do?",a:["Ask them to send the PIN too.","Do not request or retain credentials; direct them to safe official channels.","Save it in your notes."],c:1,e:"Protect credentials and sensitive information."},
+      {q:"A customer asks for a commitment outside your authority.",a:["Promise it to close the sale.","Ignore the question.","Explain your limits and refer it to an authorised person."],c:2,e:"Stay within your assigned authority."},
+      {q:"What is a professional follow-up?",a:["A polite message at an agreed or appropriate time.","Repeated messages every hour.","A message that invents urgency."],c:0,e:"Follow up respectfully and honestly."}
+    ] : [
+      {q:"A request is outside your assigned role. What should you do?",a:["Promise to do it anyway.","Use another person's account.","Explain your role and refer it to the authorised colleague."],c:2,e:"Stay within your role and follow the correct escalation path."},
+      {q:"You are unsure whether information is correct.",a:["Guess to save time.","Verify it from an official source before advising.","Ask a customer to decide."],c:1,e:"Accuracy protects customers and the company."},
+      {q:"A customer is upset. What is the best first response?",a:["Listen, acknowledge the concern and clarify the issue.","Argue with them.","Blame another team."],c:0,e:"Active listening and calm communication build trust."},
+      {q:"A colleague asks for your password.",a:["Share it temporarily.","Send your verification code.","Never share credentials; use approved access procedures."],c:2,e:"Accounts and verification codes must remain private."},
+      {q:"You discover an error in a work record.",a:["Hide it.","Report it and follow the approved correction process.","Delete the whole record."],c:1,e:"Be accountable and follow the official process."},
+      {q:"A customer sends sensitive information in an ordinary chat.",a:["Save it in your personal notes.","Forward it to friends for advice.","Avoid retaining it and use approved secure channels."],c:2,e:"Protect private information and use authorised systems."},
+      {q:"A task is delayed. What should you do?",a:["Say nothing.","Give a factual update and explain the next step.","Claim it is finished."],c:1,e:"Clear and honest updates support teamwork."},
+      {q:"You receive an instruction that conflicts with company policy.",a:["Follow it without question.","Ask a customer what to do.","Pause and seek clarification from the authorised supervisor."],c:2,e:"Escalate conflicts and do not bypass policy."},
+      {q:"What should a good handover include?",a:["Relevant facts, current status and next action without unnecessary sensitive data.","Passwords and private credentials.","Rumours about the customer."],c:0,e:"A good handover is concise, factual and privacy-safe."},
+      {q:"What does completing training mean?",a:["You can ignore future instructions.","You understand your role but must still follow permissions and company processes.","You automatically gain administrator access."],c:1,e:"Training never grants new permissions by itself."}
+    ];
+
+    function assessment() {
+      const ready = state.completed.length === 7;
+      const locked = !ready || (state.retrainingRequired && state.completed.length < 7);
+      content.innerHTML = `<div class="ixprg-section-head"><div><span class="ixprg-label">FINAL KNOWLEDGE CHECK</span><h3>Your role readiness assessment</h3><p>Ten questions based on your assigned role. You need at least 8 correct answers to pass.</p></div><span class="ixprg-count">80% required</span></div>
+        <div class="ixprg-exam-summary"><div><small>ATTEMPTS USED</small><strong>${state.examAttempts} / 2</strong></div><div><small>PASS MARK</small><strong>80%</strong></div><div><small>LESSONS</small><strong>${state.completed.length} / 7</strong></div></div>
+        <div class="ixprg-notice">Preview mode: attempt counts are stored on this device and are not tamper-proof or administrator-visible. Official examination enforcement requires secure backend support.</div>
+        ${state.examPassed ? `<div class="ixprg-quiz-result"><div class="ixprg-result-icon">🏆</div><h4>Assessment passed in this preview</h4><p>Your local result is ${state.lastExamScore || 80}%. Official graduation and activation still require server verification.</p><button type="button" class="ixprg-button" id="ixprgOpenCertificate">View graduation preview →</button></div>` : state.examAttempts>=2 ? `<div class="ixprg-notice ixprg-warning"><strong>Two attempts used.</strong> Your next step is an administrator training review. No further attempt or official certificate is available in this preview.</div>` : locked ? `<div class="ixprg-notice ixprg-warning">${!ready ? "Complete all seven lessons in order before opening the final assessment." : "Complete the required retraining before your second attempt."}</div>` : `<div class="ixprg-exam-start"><h4>${state.examAttempts===1?"Second and final attempt":"Ready for your final assessment?"}</h4><p>Read each question carefully. Your result will be calculated when you submit all ten answers. A score below 80% requires retraining.</p><button type="button" class="ixprg-button" id="ixprgBeginExam">Start assessment →</button></div>`}
+        <div id="ixprgExamArea"></div>`;
+      content.querySelector("#ixprgOpenCertificate")?.addEventListener("click",()=>showTab("certificate"));
+      content.querySelector("#ixprgBeginExam")?.addEventListener("click",()=>runExam());
+    }
+
+    function runExam() {
+      const shuffled = examQuestions.map((q)=>({...q,answers:q.a.map((text,i)=>({text,correct:i===q.c})).sort(()=>Math.random()-.5)}));
+      const area=content.querySelector("#ixprgExamArea");let index=0;const picks=[];
+      function draw(){
+        if(index>=shuffled.length){
+          const score=picks.reduce((n,v,i)=>n+(v===true?1:0),0);const percent=Math.round(score/shuffled.length*100);state.examAttempts=Math.min(2,state.examAttempts+1);state.lastExamScore=percent;
+          if(percent>=80){state.examPassed=true;state.retrainingRequired=false;}else{state.examPassed=false;state.retrainingRequired=true;if(state.examAttempts<2)state.completed=[];}
+          save();
+          area.innerHTML=`<div class="ixprg-quiz-result"><div class="ixprg-result-icon">${percent>=80?"🏆":"📘"}</div><h4>${percent>=80?"You passed the assessment":"Retraining required"}</h4><p>You scored <strong>${percent}%</strong> (${score} of ${shuffled.length}). ${percent>=80?"Your local graduation preview is now available.":state.examAttempts<2?"Review all seven learning days again before your second and final attempt.":"Both attempts have been used. Please seek administrator review."}</p><button type="button" class="ixprg-button" id="ixprgExamResultNext">${percent>=80?"View graduation preview →":state.examAttempts<2?"Return to retraining →":"Return to Academy"}</button></div>`;
+          area.querySelector("#ixprgExamResultNext").onclick=()=>showTab(percent>=80?"certificate":"academy");return;
+        }
+        const q=shuffled[index];area.innerHTML=`<article class="ixprg-exam-question"><div class="ixprg-exam-top"><span>QUESTION ${index+1} OF ${shuffled.length}</span><span>${Math.round(index/shuffled.length*100)}% complete</span></div><div class="ixprg-progress"><i style="width:${index/shuffled.length*100}%"></i></div><h4>${esc(q.q)}</h4><div class="ixprg-answer-list">${q.answers.map((a,i)=>`<button type="button" data-exam-answer="${i}">${String.fromCharCode(65+i)}. ${esc(a.text)}</button>`).join("")}</div><div class="ixprg-exam-controls"><button type="button" class="ixprg-button" id="ixprgExamNext" disabled>${index===shuffled.length-1?"Submit assessment":"Next question →"}</button></div></article>`;
+        area.querySelectorAll("[data-exam-answer]").forEach(btn=>btn.addEventListener("click",()=>{area.querySelectorAll("[data-exam-answer]").forEach(b=>b.classList.remove("is-selected"));btn.classList.add("is-selected");picks[index]=q.answers[Number(btn.dataset.examAnswer)].correct;area.querySelector("#ixprgExamNext").disabled=false;}));
+        area.querySelector("#ixprgExamNext").onclick=()=>{if(typeof picks[index]!=="boolean")return;index++;draw();};
+      }
+      draw();
+    }
+
+    function certificate() {
+      const passed=state.examPassed===true && state.completed.length===7;
+      content.innerHTML = passed ? `<div class="ixprg-section-head"><div><span class="ixprg-label">GRADUATION PREVIEW</span><h3>Your learning achievement</h3><p>You have completed the local learning pathway and passed the preview assessment.</p></div></div><article class="ixprg-certificate"><div class="ixprg-cert-brand">INVOICE X PRO TECHNOLOGY</div><div class="ixprg-cert-star">✦</div><div class="ixprg-cert-kicker">CERTIFICATE OF LEARNING · PREVIEW ONLY</div><h2>Certificate of Completion</h2><p class="ixprg-cert-intro">This preview recognises the learning progress recorded on this device for</p><h3>${esc(memberName)}</h3><p class="ixprg-cert-role">${esc(roleTitle)}</p><p class="ixprg-cert-copy">for completing the seven-day Invoice X Pro Professional Academy learning pathway and achieving a passing score in the local practice assessment.</p><div class="ixprg-cert-footer"><span>Score: ${Number(state.lastExamScore||0)}%</span><span>${new Date().toLocaleDateString()}</span></div><div class="ixprg-cert-warning">NOT AN OFFICIAL CERTIFICATE · Server verification is not connected in this phase.</div></article><button type="button" class="ixprg-button" id="ixprgPrintCertificate">Print preview</button>` : `<div class="ixprg-section-head"><div><span class="ixprg-label">GRADUATION</span><h3>Your certificate journey</h3><p>Your certificate preview becomes available after completing all seven lessons and passing the final assessment.</p></div></div><div class="ixprg-notice">${state.examAttempts>=2?"Your two attempts are complete. Contact the administrator for a training review.":"Keep learning, practise your role and complete the assessment when you are ready."}</div><button type="button" class="ixprg-button" id="ixprgCertificateAcademy">Continue learning →</button>`;
+      content.querySelector("#ixprgPrintCertificate")?.addEventListener("click",()=>window.print());
+      content.querySelector("#ixprgCertificateAcademy")?.addEventListener("click",()=>showTab("academy"));
     }
 
     function toolkit() {
@@ -395,22 +558,52 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
       area.remove();
     }
 
-    const practiceScenes = [
+    const salesPracticeScenes = [
       {eyebrow:"SCENE 01 · THE FIRST HELLO",title:"Start with respect, not a sales pitch",actor:"👩🏽‍💼",bubble:"Good afternoon. I am busy right now. What do you need?",voice:"You approach a business owner. They are busy and ask what you need. A good team member stays calm, introduces themselves briefly and asks permission to continue.",tip:"Keep your first contact short. Ask permission before demonstrating anything."},
       {eyebrow:"SCENE 02 · DISCOVER THE NEED",title:"Ask before you explain",actor:"🧑🏾‍💻",bubble:"We currently write receipts manually. It works for us.",voice:"The business owner explains that they currently write receipts manually. Do not argue. Ask a useful question about how they keep records or find past transactions.",tip:"Good discovery questions help you understand whether there is a real need."},
       {eyebrow:"SCENE 03 · EXPLAIN THE VALUE",title:"Connect the product to the problem",actor:"🧾",bubble:"How would Invoice X Pro actually help my business?",voice:"Explain only what you can verify. Invoice X Pro supports business invoicing and receipts. Relate the official features to the need the customer has described.",tip:"Never invent a feature, package, discount, guarantee or result."},
       {eyebrow:"SCENE 04 · HANDLE AN OBJECTION",title:"Be helpful when someone hesitates",actor:"🤔",bubble:"I am not sure I want to pay for another system.",voice:"The customer is uncertain about paying. Acknowledge their concern, offer official package information and give them room to decide. Never pressure them or promise an unapproved discount.",tip:"Respect the customer's decision. Trust is more valuable than pressure."},
       {eyebrow:"SCENE 05 · CLOSE PROFESSIONALLY",title:"Agree on a clear next step",actor:"🤝",bubble:"Can you send me the details? I will look at them later.",voice:"The customer asks for details. Confirm the best channel, share the official website or approved information, and ask when a follow-up would be welcome.",tip:"Record only necessary business follow-up notes. Do not collect passwords, PINs or sensitive data."}
     ];
-    const roleScenarios = isSalesRole ? [
-      {q:"A shop owner says: ‘I already use a notebook. Why should I listen?’",answers:["Your notebook is useless. You must change today.","That makes sense. How do you find an old transaction when a customer asks for it?","Invoice X Pro guarantees you will double your income."],correct:1,why:"Correct. You respect their current process and ask a discovery question. You do not insult them or promise results."},
-      {q:"A prospect asks for a discount you have not been authorised to offer. What do you say?",answers:["I can promise you 50% off.","Pay now and we will settle the discount later.","I can share the current official packages. I cannot promise an unapproved discount."],correct:2,why:"Correct. Only share approved prices and offers. Never invent a discount or commitment."},
-      {q:"A customer says ‘not interested’. What is the best response?",answers:["Respect that. Thank them and leave the door open politely.","Keep calling until they agree.","Tell them their business will fail without it."],correct:0,why:"Correct. Respect boundaries and do not spam, threaten or pressure prospects."}
-    ] : [
-      {q:"A customer asks you to do something outside your assigned role. What should you do?",answers:["Promise it anyway so they stay happy.","Explain your role clearly and refer the request to the authorised colleague or manager.","Use another staff member's login."],correct:1,why:"Correct. Stay within your role and use the proper escalation path. Never share accounts."},
-      {q:"You are unsure whether a product feature is available. What should you say?",answers:["Guess confidently.","Tell them it is definitely available.","I want to confirm that from the official information before advising you."],correct:2,why:"Correct. Accuracy and honesty protect the customer and the company."},
-      {q:"A customer shares private account information with you. What is the right approach?",answers:["Ask them to send their password too.","Protect their information and never request passwords or payment PINs.","Forward it to your personal group chat."],correct:1,why:"Correct. Protect private information and never request or share credentials."}
+    const supportPracticeScenes = [
+      {eyebrow:"SCENE 01 · LISTEN FIRST",title:"Understand the customer before responding",actor:"🧑🏾‍💻",bubble:"I cannot find the receipt I created yesterday.",voice:"A customer says they cannot find a receipt. Listen carefully, acknowledge the issue and ask a clarifying question without requesting their password.",tip:"Start by understanding the issue. Never ask for login credentials."},
+      {eyebrow:"SCENE 02 · CLARIFY THE ISSUE",title:"Ask useful, safe questions",actor:"👩🏽‍💼",bubble:"I remember the customer name, but not the date.",voice:"Ask only for information needed to guide the customer. Do not request private credentials or unnecessary personal data.",tip:"Collect the minimum information needed to help."},
+      {eyebrow:"SCENE 03 · VERIFY",title:"Check before giving instructions",actor:"🧾",bubble:"Can you guarantee it is not lost?",voice:"Do not guarantee an outcome before checking. Explain that you will confirm the correct steps using official guidance.",tip:"Be transparent about what you know and what you still need to verify."},
+      {eyebrow:"SCENE 04 · ESCALATE",title:"Know when to involve another team",actor:"🤝",bubble:"I have tried that and it still does not work.",voice:"If the issue is outside your access or knowledge, prepare a factual escalation and direct it to the authorised support channel.",tip:"Escalation is a professional action, not a failure."},
+      {eyebrow:"SCENE 05 · CLOSE CLEARLY",title:"Set a realistic next step",actor:"💬",bubble:"When will I hear back?",voice:"Do not invent a deadline. Explain the next step and provide a time only when it has been confirmed by the authorised team.",tip:"Never promise an unverified resolution time."}
     ];
+    const marketingPracticeScenes = [
+      {eyebrow:"SCENE 01 · KNOW THE BRAND",title:"Start with accurate product information",actor:"🎨",bubble:"Can I say Invoice X Pro guarantees more sales?",voice:"No. Marketing must describe verified product benefits and avoid guaranteed business outcomes.",tip:"Use accurate claims that can be supported."},
+      {eyebrow:"SCENE 02 · KNOW THE AUDIENCE",title:"Speak to a real business need",actor:"🧑🏾‍💼",bubble:"Who is this campaign meant to help?",voice:"Define the business audience and the problem the message is intended to address.",tip:"A focused campaign is clearer than a generic message."},
+      {eyebrow:"SCENE 03 · BUILD THE MESSAGE",title:"Make the message clear",actor:"📱",bubble:"The poster has too much text. What should I do?",voice:"Prioritise one clear message, readable text and a verified call to action.",tip:"Design for mobile readability."},
+      {eyebrow:"SCENE 04 · CHECK APPROVAL",title:"Use approved offers and assets",actor:"🛡️",bubble:"Can I create a discount to attract customers?",voice:"Do not publish unapproved offers. Ask the authorised manager for approval before making a price or promotion claim.",tip:"Never invent discounts or package terms."},
+      {eyebrow:"SCENE 05 · REVIEW RESULTS",title:"Report honestly",actor:"📊",bubble:"The campaign did not get many responses. Should I change the report?",voice:"No. Report results honestly and recommend a test or improvement based on what actually happened.",tip:"Accurate reporting helps the team improve."}
+    ];
+    const operationsPracticeScenes = [
+      {eyebrow:"SCENE 01 · RECEIVE THE TASK",title:"Confirm what is expected",actor:"📋",bubble:"Please handle this new request today.",voice:"Confirm the task, expected outcome, priority and deadline before starting.",tip:"Clear task ownership prevents missed work."},
+      {eyebrow:"SCENE 02 · CHECK THE RECORD",title:"Use verified information",actor:"🗂️",bubble:"The details do not match the source record.",voice:"Pause and verify the source. Do not guess or silently change official records.",tip:"Accuracy is more important than speed."},
+      {eyebrow:"SCENE 03 · PROTECT ACCESS",title:"Respect permissions",actor:"🔐",bubble:"Can I use your login to finish this faster?",voice:"Never share accounts or verification codes. Request the correct authorised access instead.",tip:"Never bypass account permissions."},
+      {eyebrow:"SCENE 04 · REPORT A BLOCKER",title:"Escalate early",actor:"🤝",bubble:"I cannot complete this without approval.",voice:"Explain the blocker, what you have checked and what approval or decision is needed.",tip:"Do not improvise around approval requirements."},
+      {eyebrow:"SCENE 05 · HAND OVER",title:"Leave a clear update",actor:"📝",bubble:"What should the next person know?",voice:"Provide the current status, actions taken and next step without including unnecessary sensitive information.",tip:"A good handover is concise and factual."}
+    ];
+    const practiceScenes = isSalesRole ? salesPracticeScenes : (/support|customer care|service/i.test(roleTitle+" "+roleCategory) ? supportPracticeScenes : (/market|content|social/i.test(roleTitle+" "+roleCategory) ? marketingPracticeScenes : operationsPracticeScenes));
+    const roleScenarios = isSalesRole ? [
+      {q:"A shop owner says: ‘I already use a notebook. Why should I listen?’",answers:["Your notebook is useless. You must change today.","That makes sense. How do you find an old transaction when a customer asks for it?","Invoice X Pro guarantees you will double your income."],correct:1,why:"You respect their current process and ask a discovery question. You do not insult them or promise results."},
+      {q:"A prospect asks for a discount you have not been authorised to offer. What do you say?",answers:["I can promise you 50% off.","Pay now and we will settle the discount later.","I can share the current official packages. I cannot promise an unapproved discount."],correct:2,why:"Only share approved prices and offers. Never invent a discount or commitment."},
+      {q:"A customer says ‘not interested’. What is the best response?",answers:["Respect that. Thank them and leave the door open politely.","Keep calling until they agree.","Tell them their business will fail without it."],correct:0,why:"Respect boundaries and do not spam, threaten or pressure prospects."}
+    ] : (/support|customer care|service/i.test(roleTitle+" "+roleCategory) ? [
+      {q:"A customer says they cannot find a receipt. What should you do first?",answers:["Ask for their password.","Acknowledge the issue and ask a relevant clarifying question.","Tell them it is their fault."],correct:1,why:"Listen first and ask only for information needed to understand the issue."},
+      {q:"You cannot resolve a technical issue. What is the right next step?",answers:["Promise it will be fixed today.","Ignore the customer.","Prepare a factual escalation through the approved channel."],correct:2,why:"Escalate issues outside your access or knowledge. Do not invent resolution times."},
+      {q:"A customer shares a password in chat. What should you do?",answers:["Do not request or retain credentials; direct them to safe official channels.","Save it for later.","Forward it to another colleague's personal phone."],correct:0,why:"Protect credentials and sensitive information. Never ask for passwords or PINs."}
+    ] : (/market|content|social/i.test(roleTitle+" "+roleCategory) ? [
+      {q:"Which marketing claim is appropriate?",answers:["Invoice X Pro guarantees every business more profit.","Describe verified product features and benefits without guaranteeing results.","Invent a feature to make the advert exciting."],correct:1,why:"Marketing claims must be accurate and supportable."},
+      {q:"A campaign includes a discount that has not been approved. What should you do?",answers:["Publish it quickly.","Tell customers the discount is guaranteed.","Pause and request approval before publishing the offer."],correct:2,why:"Never publish unapproved offers or pricing commitments."},
+      {q:"A campaign performs poorly. What belongs in the report?",answers:["The actual results and a realistic improvement recommendation.","Invented engagement numbers.","Hide the campaign from the report."],correct:0,why:"Honest reporting helps the company learn and improve."}
+    ] : [
+      {q:"A work record does not match its source. What should you do?",answers:["Change it without checking.","Pause, verify the source and follow the approved correction process.","Delete the record."],correct:1,why:"Accuracy and accountability matter. Do not silently alter official records."},
+      {q:"A colleague asks for your login to finish a task. What should you do?",answers:["Share your password.","Send your verification code.","Do not share credentials; request authorised access."],correct:2,why:"Never share accounts or verification codes."},
+      {q:"A task is blocked pending approval. What should you do?",answers:["Bypass the approval.","Explain the blocker and request the required decision from the authorised person.","Mark the task completed."],correct:1,why:"Follow approval requirements and report blockers honestly."}
+    ]));
 
     let sceneIndex = 0, sceneTimer = null, quizIndex = 0, quizScore = 0;
     function stopScenePlayback(){ if(sceneTimer){clearInterval(sceneTimer);sceneTimer=null;} }
@@ -442,7 +635,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
     function practiceStudio(){
       stopScenePlayback(); sceneIndex=0; quizIndex=0; quizScore=0;
       content.innerHTML=`
-        <div class="ixprg-section-head"><div><span class="ixprg-label">IMMERSIVE LEARNING · WATCH, LISTEN, PRACTISE</span><h3>Practice Studio</h3><p>A video-style guided walkthrough followed by real-world decision practice. Use Play, Pause, Back and Next. If your browser supports speech, you can listen to the narration too.</p></div><span class="ixprg-count">5 scenes · 3 challenges</span></div>
+        <div class="ixprg-section-head"><div><span class="ixprg-label">IMMERSIVE LEARNING · WATCH, LISTEN, PRACTISE</span><h3>Practice Studio</h3><p>A video-style guided walkthrough followed by real-world decision practice. Use Play, Pause, Back and Next. If your browser supports speech, you can listen to the narration too.</p></div><span class="ixprg-count">${practiceScenes.length} scenes · ${roleScenarios.length} challenges</span></div>
         <div class="ixprg-player" aria-label="Animated client conversation walkthrough">
           <div class="ixprg-player-top"><span><i></i> INVOICE X PRO FIELD CLASS</span><b id="ixprgSceneNo">1 / 5</b></div>
           <div class="ixprg-player-stage"><div class="ixprg-stage-glow"></div><div class="ixprg-scene-badge">LIVE PRACTICE SIMULATION</div><div class="ixprg-stage-person" id="ixprgActor">👩🏽‍💼</div><div class="ixprg-dialogue" id="ixprgDialogue">Good afternoon. I am busy right now. What do you need?</div><div class="ixprg-stage-subtitle" id="ixprgSceneCaption">You approach a business owner. They are busy and ask what you need.</div></div>
@@ -451,7 +644,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
           <div class="ixprg-player-controls"><button type="button" class="ixprg-button secondary" id="ixprgSceneBack">← Back</button><button type="button" class="ixprg-button" id="ixprgScenePlay">▶ Play walkthrough</button><button type="button" class="ixprg-button" id="ixprgSceneNext">Next scene →</button></div>
           <p class="ixprg-footnote">This is an interactive animated training simulation, not a recorded customer conversation. Narration depends on your device/browser voice support.</p>
         </div>
-        <div class="ixprg-quiz-shell"><div class="ixprg-section-head"><div><span class="ixprg-label">YOUR TURN</span><h3>Client conversation challenge</h3><p>Choose the most professional response. Learn from the feedback after each answer.</p></div><span class="ixprg-count" id="ixprgQuizScore">Score: 0 / 3</span></div><div id="ixprgQuizArea"></div></div>
+        <div class="ixprg-quiz-shell"><div class="ixprg-section-head"><div><span class="ixprg-label">YOUR TURN</span><h3>Role readiness challenge</h3><p>Choose the most professional response for your assigned role. Learn from the feedback after each answer.</p></div><span class="ixprg-count" id="ixprgQuizScore">Score: 0 / 3</span></div><div id="ixprgQuizArea"></div></div>
       `;
       paintScene();
       content.querySelector("#ixprgScenePlay").addEventListener("click",()=>{if(sceneTimer){stopScenePlayback();content.querySelector("#ixprgScenePlay").textContent="▶ Resume walkthrough";try{window.speechSynthesis?.cancel()}catch(_){}}else startScenePlayback()});
@@ -461,7 +654,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
         const q=roleScenarios[quizIndex];
         content.querySelector("#ixprgQuizScore").textContent=`Score: ${quizScore} / ${roleScenarios.length}`;
         const area=content.querySelector("#ixprgQuizArea");
-        if(!q){area.innerHTML=`<div class="ixprg-quiz-result"><div class="ixprg-result-icon">${quizScore===3?"🏆":"🌱"}</div><h4>${quizScore===3?"Excellent professional judgement!":"Practice makes progress."}</h4><p>You scored ${quizScore} out of ${roleScenarios.length}. Review the explanations, revisit the scenes and try again to strengthen your judgement.</p><button class="ixprg-button" id="ixprgQuizAgain">Try challenge again</button></div>`;area.querySelector("#ixprgQuizAgain").onclick=()=>{quizIndex=0;quizScore=0;drawQuiz()};return;}
+        if(!q){area.innerHTML=`<div class="ixprg-quiz-result"><div class="ixprg-result-icon">${quizScore===roleScenarios.length?"🏆":"🌱"}</div><h4>${quizScore===roleScenarios.length?"Excellent professional judgement!":"Practice makes progress."}</h4><p>You scored ${quizScore} out of ${roleScenarios.length}. Review the explanations, revisit the scenes and try again to strengthen your judgement.</p><button class="ixprg-button" id="ixprgQuizAgain">Try challenge again</button></div>`;area.querySelector("#ixprgQuizAgain").onclick=()=>{quizIndex=0;quizScore=0;drawQuiz()};return;}
         area.innerHTML=`<article class="ixprg-quiz-card"><small>CHALLENGE ${quizIndex+1} OF ${roleScenarios.length}</small><h4>${esc(q.q)}</h4><div class="ixprg-answer-list">${q.answers.map((a,i)=>`<button type="button" data-ixprg-answer="${i}">${String.fromCharCode(65+i)}. ${esc(a)}</button>`).join("")}</div><div class="ixprg-answer-feedback" id="ixprgAnswerFeedback" hidden></div><button type="button" class="ixprg-button" id="ixprgQuizNext" hidden>${quizIndex===roleScenarios.length-1?"See my result":"Next challenge →"}</button></article>`;
         area.querySelectorAll("[data-ixprg-answer]").forEach(b=>b.onclick=()=>{if(area.dataset.answered==="1")return;area.dataset.answered="1";const picked=Number(b.dataset.ixprgAnswer);const correct=picked===q.correct;if(correct)quizScore++;area.querySelectorAll("[data-ixprg-answer]").forEach((x,i)=>{x.disabled=true;if(i===q.correct)x.classList.add("is-correct");else if(i===picked)x.classList.add("is-wrong")});const fb=area.querySelector("#ixprgAnswerFeedback");fb.hidden=false;fb.textContent=(correct?"✓ Well done. ":"Not quite. ")+q.why;area.querySelector("#ixprgQuizNext").hidden=false;content.querySelector("#ixprgQuizScore").textContent=`Score: ${quizScore} / ${roleScenarios.length}`});
         area.querySelector("#ixprgQuizNext").onclick=()=>{quizIndex++;area.dataset.answered="0";drawQuiz()};
@@ -474,14 +667,17 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
       {tab:"toolkit",title:"2. Use the Sales Toolkit",body:"Choose a message, personalise it and copy it. Always confirm current features and prices before sending."},
       {tab:"prospects",title:"3. Plan your client follow-ups",body:"Add a business you intend to contact. Keep notes minimal and never store passwords, bank details or private customer documents."},
       {tab:"referral",title:"4. Share your official referral link",body:"Copy only the link assigned to your account. Keep the referral code intact. Attribution and commission stay in the official system."},
-      {tab:"practice",title:"5. Practise before approaching clients",body:"Watch the animated walkthrough, listen to narration if available and complete the role-play challenge."}
+      {tab:"practice",title:"5. Practise your role",body:"Watch the animated walkthrough, listen to narration if available and complete the role-play challenge."},
+      {tab:"missions",title:"6. Complete daily missions",body:"Your daily practice missions are selected for your assigned role. Mark them complete after doing the activity."},
+      {tab:"assessment",title:"7. Prepare for your assessment",body:"Complete all seven learning days before taking the 80% final assessment. You have two attempts, with retraining after a failed first attempt."},
+      {tab:"certificate",title:"8. Graduation preview",body:"After passing, view your certificate preview. Official verification and administrator records will be connected in a later secure backend phase."}
     ];
     let tourIndex=0;
     let tourBoundTargets=[];
     function closeTour(){document.getElementById("ixprgTourLayer")?.remove();host.querySelectorAll(".ixprg-tour-target").forEach(x=>x.classList.remove("ixprg-tour-target"));tourBoundTargets.forEach(x=>x.removeEventListener("click",advanceTour));tourBoundTargets=[];window.removeEventListener("resize",positionTour);}
     function advanceTour(){
       tourIndex++;
-      if(tourIndex>=tourSteps.length){closeTour();showTab("practice");return;}
+      if(tourIndex>=tourSteps.length){closeTour();showTab("academy");return;}
       showTab(tourSteps[tourIndex].tab);
       const nextTarget=host.querySelector(`[data-ixprg-tab="${tourSteps[tourIndex].tab}"]`);
       nextTarget?.scrollIntoView({behavior:"smooth",block:"center",inline:"center"});
@@ -514,6 +710,9 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
       if (name === "prospects") prospects();
       if (name === "referral") referral();
       if (name === "practice") practiceStudio();
+      if (name === "missions") missions();
+      if (name === "assessment") assessment();
+      if (name === "certificate") certificate();
       syncStats();
     }
 
