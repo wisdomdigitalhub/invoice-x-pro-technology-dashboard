@@ -6896,7 +6896,6 @@ function ixpTeamRenderMemberTab(tab){
   const isSales=member.category==="sales";
   const nav='<div class="ixpt-role-nav">'+
     '<button data-mtab="overview" class="'+(tab==="overview"?"active":"")+'">Overview</button>'+
-    '<button data-mtab="growth" class="'+(tab==="growth"?"active":"")+'">Growth Centre ✦</button>'+
     '<button data-mtab="tasks" class="'+(tab==="tasks"?"active":"")+'">Tasks</button>'+
     (isSales?'<button data-mtab="crm" class="'+(tab==="crm"?"active":"")+'">CRM leads</button>':'')+
     '<button data-mtab="leaderboard" class="'+(tab==="leaderboard"?"active":"")+'">Leaderboard</button>'+
@@ -6906,12 +6905,6 @@ function ixpTeamRenderMemberTab(tab){
   root.innerHTML=nav+'<div id="ixptMemberTabBody"><div class="ixpt-empty">Loading…</div></div>';
   root.querySelectorAll("[data-mtab]").forEach(b=>b.onclick=()=>ixpTeamRenderMemberTab(b.dataset.mtab));
   const body=ixpTeamEl("ixptMemberTabBody");
-
-  if(tab==="growth"){
-    body.innerHTML='<div class="ixpt-empty">Opening your Team Member Growth Centre…</div>';
-    window.dispatchEvent(new CustomEvent("ixp-open-team-growth-centre",{detail:{uid,referralLink:member.referralLink||"",roleTitle:member.roleTitle||"Team Member",category:member.category||"general",fullName:member.fullName||"Team Member"}}));
-    return;
-  }
 
   if(tab==="overview"){
     const earned=refs.filter(x=>x.commissionStatus==="approved").reduce((s,x)=>s+Number(x.commissionAmount||0),0);
