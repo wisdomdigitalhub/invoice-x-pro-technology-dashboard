@@ -43,6 +43,14 @@ function createUI(){
 }
 function openCentre(tab="dashboard"){if(!$("ixps-overlay"))createUI();$("ixps-overlay").classList.add("ixps-open");showTab(tab);refreshAll().catch(e=>notify(e.message||"Could not load Stamp Centre.","err"));}
 window.IXPOpenStampCentre=(tab="dashboard")=>openCentre(tab);
+// Customer dashboard entry point: delegate so the button works after dashboard rendering.
+document.addEventListener("click",event=>{
+  const button=event.target.closest("#clientOpenStampCentreBtn");
+  if(!button)return;
+  event.preventDefault();
+  if(!user||!businessId){notify("Please sign in to your business account to open the Stamp Centre.","warn");return;}
+  openCentre("dashboard");
+});
 window.IXPStampOpen=window.IXPOpenStampCentre;
 function closeCentre(){$("ixps-overlay")?.classList.remove("ixps-open");}
 function showTab(tab){document.querySelectorAll(".ixps-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll(".ixps-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===tab));hideMessage();if(tab==="stamps")renderStamps();if(tab==="history")renderHistory();if(tab==="admin"&&isAdmin)renderAdminPayments();if(tab==="golden")renderGoldenStatus();}
