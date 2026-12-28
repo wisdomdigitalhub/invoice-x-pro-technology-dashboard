@@ -1,0 +1,65 @@
+/* Invoice X Pro Representative Growth Centre — isolated add-on styles */
+.ixprg-wrap{margin:20px 0 24px;padding:0;color:#132039}
+.ixprg-hero{border-radius:22px;padding:clamp(18px,3vw,28px);background:linear-gradient(135deg,#101c34,#1d3558);color:#fff;box-shadow:0 12px 34px rgba(16,28,52,.12)}
+.ixprg-kicker{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;opacity:.7}
+.ixprg-hero-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-top:9px}
+.ixprg-hero h2{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0 0 8px;color:#fff}
+.ixprg-hero p{margin:0;max-width:620px;color:rgba(255,255,255,.78);line-height:1.6;font-size:13px}
+.ixprg-pill{white-space:nowrap;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);border-radius:999px;padding:7px 11px;font-size:10px;font-weight:800}
+.ixprg-safety{margin-top:18px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);font-size:11px;line-height:1.6;color:rgba(255,255,255,.88)}
+.ixprg-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.ixprg-stats>div{padding:13px 14px;border:1px solid #e5e0d6;border-radius:15px;background:#fff;min-width:0}
+.ixprg-stats span{display:block;font-size:10px;color:#778092;margin-bottom:6px}
+.ixprg-stats strong{display:block;font-size:clamp(16px,2vw,22px);color:#14213a;overflow-wrap:anywhere}
+.ixprg-tabs{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 9px;margin:10px 0}
+.ixprg-tabs button{border:1px solid #e0dbd0;background:#fff;color:#24324b;border-radius:999px;padding:10px 14px;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}
+.ixprg-tabs button.active{background:#14213a;border-color:#14213a;color:#fff}
+.ixprg-content{background:#fff;border:1px solid #e7e2d8;border-radius:18px;padding:clamp(14px,2.5vw,22px)}
+.ixprg-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ixprg-section-head h3{margin:0 0 5px;font-size:19px;color:#14213a}
+.ixprg-section-head p{margin:0;color:#697386;font-size:12px;line-height:1.5}
+.ixprg-count{font-size:11px;font-weight:800;color:#7b5b20;background:#f8f0df;border-radius:999px;padding:7px 10px;white-space:nowrap}
+.ixprg-progress{height:8px;background:#eeeae2;border-radius:99px;overflow:hidden;margin:12px 0}
+.ixprg-progress i{display:block;height:100%;background:#c99a43;border-radius:99px;transition:width .2s}
+.ixprg-notice{padding:11px 13px;border-radius:11px;background:#f5f7fa;border:1px solid #e6eaf0;color:#5d6879;font-size:11px;line-height:1.55;margin:12px 0}
+.ixprg-lesson-list{display:grid;gap:10px}
+.ixprg-lesson{border:1px solid #e8e3d9;border-radius:14px;padding:14px;background:#fff}
+.ixprg-lesson.is-done{border-color:#b9d9c4;background:#fbfefc}
+.ixprg-lesson-top{display:flex;justify-content:space-between;gap:10px}
+.ixprg-day,.ixprg-label{font-size:9px;letter-spacing:.12em;font-weight:900;color:#9a722e}
+.ixprg-time{font-size:10px;color:#8790a0}
+.ixprg-lesson h4,.ixprg-tool-card h4,.ixprg-prospect h4{font-size:15px;margin:6px 0;color:#182640}
+.ixprg-lesson>p,.ixprg-tool-card>p{font-size:12px;line-height:1.6;color:#647084;margin:0 0 10px}
+.ixprg-lesson details{border-top:1px solid #eee9e1;padding-top:10px}
+.ixprg-lesson summary{cursor:pointer;font-size:11px;font-weight:800;color:#1d3558}
+.ixprg-lesson ul{padding-left:19px;color:#4f5c70;font-size:12px;line-height:1.65}
+.ixprg-task{padding:10px 12px;background:#f8f5ef;border-radius:10px;margin:10px 0}
+.ixprg-task strong{font-size:11px}
+.ixprg-task p{font-size:11px;line-height:1.5;margin:4px 0 0;color:#5e6878}
+.ixprg-check{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#334158}
+.ixprg-check input{width:17px;height:17px;accent-color:#237348}
+.ixprg-resource-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.ixprg-tool-card{border:1px solid #e8e3d9;border-radius:14px;padding:15px;margin-bottom:11px;background:#fff}
+.ixprg-resource-grid .ixprg-tool-card{margin:0}
+.ixprg-tool-card>p{white-space:pre-wrap}
+.ixprg-button{border:0;border-radius:10px;background:#14213a;color:#fff;padding:10px 13px;font-size:11px;font-weight:800;cursor:pointer}
+.ixprg-button.secondary{background:#f0ece4;color:#1d2b44}
+.ixprg-button:disabled{opacity:.45;cursor:not-allowed}
+.ixprg-link{font-size:12px;line-height:1.6;overflow-wrap:anywhere;color:#263650;background:#f7f5f0;border-radius:10px;padding:10px}
+.ixprg-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.ixprg-chips span{font-size:10px;background:#f3f0e9;border:1px solid #e9e3d8;border-radius:999px;padding:7px 9px;color:#49566a}
+.ixprg-footnote{font-size:10px!important;color:#7a8493!important;margin-top:12px!important}
+.ixprg-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:14px;border:1px solid #e8e3d9;border-radius:14px;background:#fcfbf8}
+.ixprg-form label{display:grid;gap:6px;font-size:10px;font-weight:800;color:#46536a}
+.ixprg-form input,.ixprg-form select,.ixprg-form textarea{width:100%;box-sizing:border-box;border:1px solid #ddd8ce;border-radius:9px;padding:10px;background:#fff;color:#1b2942;font:inherit;font-size:12px}
+.ixprg-form .ixprg-full{grid-column:1/-1}
+.ixprg-form button{justify-self:start}
+.ixprg-prospect-list{display:grid;gap:8px;margin-top:13px}
+.ixprg-prospect{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid #e9e4db;border-radius:12px;padding:12px}
+.ixprg-prospect h4{margin:0 0 4px}
+.ixprg-prospect p{font-size:11px;color:#6a7484;margin:3px 0;line-height:1.5}
+.ixprg-prospect small{font-size:10px;color:#8a6a30}
+.ixprg-prospect .ixprg-note{margin-top:7px}
+.ixprg-delete{border:1px solid #ead6d2;background:#fff7f5;color:#9b3d31;border-radius:8px;padding:7px 9px;font-size:10px;font-weight:800;cursor:pointer}
+.ixprg-empty{text-align:center;padding:24px;color:#7b8492;font-size:12px}
+@media(max-width:700px){.ixprg-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ixprg-resource-grid{grid-template-columns:1fr}.ixprg-section-head{flex-direction:column}.ixprg-form{grid-template-columns:1fr}.ixprg-form .ixprg-full{grid-column:auto}.ixprg-hero-row{flex-direction:column}.ixprg-pill{align-self:flex-start}}
