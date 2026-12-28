@@ -1,13 +1,12 @@
-INVOICE X PRO — GOLDEN SEAL CLIENT DASHBOARD ACCESS FIX
+INVOICE X PRO — GOLDEN SEAL HOMEPAGE SCRIPT FIX
 
-This four-file update adds a customer-facing Golden Seal & Stamp Centre panel to the client dashboard and connects its Open Stamp Centre button to the existing Stamp Centre. The Stamp Centre keeps its existing live subscription status checks, stamp creation, application and expiry restrictions.
+Files in this ZIP (4 total):
+1. index.html — restores the email preview function and removes the accidental embedded </script> that caused JavaScript to appear as homepage text.
+2. stamp-center.js — connects the client dashboard Open Stamp Centre button to the existing Stamp Centre module.
+3. stamp-center.css — existing Stamp Centre styling, included unchanged.
+4. GOLDEN-SEAL-CLIENT-ACCESS-FIX.txt — this note.
 
-UPLOAD THESE FOUR FILES ONLY, replacing the matching files in the root of your existing GitHub Pages project:
-1. index.html
-2. stamp-center.js
-3. stamp-center.css
-4. GOLDEN-SEAL-CLIENT-ACCESS-FIX.txt (optional documentation)
+UPLOAD
+Replace these files in your existing GitHub repository at their original paths. Keep stamp-center.js and stamp-center.css beside index.html if that is where they currently live. Do not upload this ZIP as a replacement for the entire repository.
 
-Keep the existing project folders and all other files unchanged. Do not upload this ZIP as a replacement for the whole repository. No Firebase security rules, Cloudflare Worker, payment processing or email infrastructure is changed by this four-file package.
-
-JavaScript syntax and ZIP integrity are checked. Live production testing is not performed.
+No Firebase rules, Cloudflare Worker, payment processing, or email infrastructure was changed.

@@ -94,6 +94,9 @@ window.IXPStampCenter={
   apply:async(target,stampId)=>{if(!user||!businessId)throw new Error("Please sign in first.");await refreshAll();const stamp=stamps.find(x=>x.id===stampId);if(!stamp)throw new Error("The selected stamp could not be found.");await applyStamp(stamp,target,false);return true;},
   refresh:refreshAll
 };
+// Customer dashboard shortcut: use the existing Stamp Centre entry point.
+document.getElementById("clientOpenStampCentreBtn")?.addEventListener("click",()=>openCentre("dashboard"));
+
 onAuthStateChanged(auth,u=>{initializeForUser(u).catch(console.error)});
 window.addEventListener("ixp-user-profile-ready",()=>{if(auth.currentUser)initializeForUser(auth.currentUser).catch(console.error)});
 window.addEventListener("resize",()=>{if($("ixps-overlay")?.classList.contains("ixps-open"))bindToolbar()});
