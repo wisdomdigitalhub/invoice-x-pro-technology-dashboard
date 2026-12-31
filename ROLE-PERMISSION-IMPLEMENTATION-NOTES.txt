@@ -1,0 +1,23 @@
+INVOICE X PRO — ROLE & PERMISSION CENTRE IMPLEMENTATION NOTES
+
+Included:
+- Platform position and platform staff management foundation (role-access.js).
+- Business employee assignment and revocation foundation (role-access.js).
+- Business records context resolution for active employees.
+- Employee-created document metadata: ownerUid, createdByUid, createdByName.
+- Employee record query restricted to records created by that employee.
+- Additive Firestore rules for owner and employee access to businessRecords.
+- Full existing four-section Firestore rules preserved and updated.
+
+IMPORTANT SECURITY / DEPLOYMENT LIMITATIONS:
+1. The current main app auth router still routes users by users/{uid}.role. A fully separate platform-staff dashboard and a fully owner-contextualized employee invoice generator are not completed by this package.
+2. Existing credit and billing flows remain tied to the authenticated UID. Do not enable employee invoice issuance for production until the owner-credit authorization flow is integrated and tested.
+3. Employees must already have their own Firebase Authentication account and users/{uid} profile before the owner assigns them. The UI uses their UID and email; it does not create passwords or accounts.
+4. Firestore rules changes are security-sensitive. Test with separate owner, employee and unrelated accounts in Firebase Emulator / Rules Playground before production.
+5. Existing records remain append-only. The employee record query uses createdByUid and may require a Firestore composite index for createdByUid + createdAt descending.
+6. Platform positions are stored in platformPositions; staff assignments in platformStaff and platformStaffIndex. The existing main admin module access is not yet dynamically gated by these permission strings.
+
+Deployment:
+- Upload the project files only after reviewing the limitations above.
+- Paste the complete contents of FIRESTORE_RULES-UPDATED-4-SECTIONS.txt into Firebase Firestore Rules, replacing the current rules only after testing.
+- Do not change Cloudflare Worker secrets or payment settings for this feature.

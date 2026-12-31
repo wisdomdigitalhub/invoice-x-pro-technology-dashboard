@@ -1,0 +1,19 @@
+INVOICE X PRO — ROLE & PERMISSION CENTRE
+
+Included in this package:
+- Founder-managed platform positions and staff assignment foundation.
+- Business owner-managed employee membership and revocation foundation.
+- Employee owner-context lookup in Records Centre.
+- Employee-created invoice/receipt record metadata (ownerUid, createdByUid, createdByName).
+- Owner-wide record visibility and employee own-record filtering in Records Centre.
+- Four-section Firestore rules with additive staff collections and businessRecords permission checks.
+- Updated Records Centre table showing document creator.
+
+PRODUCTION LIMITATIONS — READ BEFORE DEPLOYMENT:
+1. The main app authentication router still routes a user whose users/{uid}.role is client into the standard client dashboard. A separate restricted employee dashboard is NOT completed in this package.
+2. The app's invoice/receipt credit and billing flow remains tied to the authenticated UID. Owner-funded employee credit authorization is NOT completed. Do not enable employee document issuance in production until this is integrated and tested.
+3. Platform position permissions are stored and assignable, but existing platform admin modules are NOT all dynamically gated by those permission strings.
+4. Staff assignment currently relies on the owner entering an existing employee Firebase UID and email. It does not create Firebase Authentication accounts or send secure invitation emails.
+5. Firestore rules must be tested with separate founder/admin, business owner, employee, and unrelated accounts in the Firebase Emulator or Rules Playground before publication.
+
+This package is a source update and security-rule foundation, not a completed production deployment. Do not represent it as fully secure or deploy employee issuance until the limitations above are resolved.
